@@ -80,7 +80,7 @@
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue';
+import { ref, nextTick, onMounted } from 'vue';
 import { NInput, NButton, NIcon, useMessage } from 'naive-ui';
 import { SendOutline, TrashOutline } from '@vicons/ionicons5';
 import GlassCard from '../../components/ui/GlassCard.vue';
@@ -92,6 +92,13 @@ const inputText = ref('');
 const sending = ref(false);
 const model = ref('qwen-turbo');
 const systemPrompt = ref('');
+const sessionId = ref('');
+
+function newSessionId() {
+  sessionId.value = crypto.randomUUID();
+}
+
+onMounted(newSessionId);
 
 function scrollToBottom() {
   nextTick(() => {
@@ -103,6 +110,7 @@ function scrollToBottom() {
 
 function clearChat() {
   messages.value = [];
+  newSessionId();
 }
 
 async function sendMessage() {
@@ -143,6 +151,7 @@ async function sendMessage() {
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': apiKey,
+        'x-session-id': sessionId.value,
       },
       body: JSON.stringify({
         model: model.value || 'qwen-turbo',
@@ -209,7 +218,8 @@ async function sendMessage() {
   flex-direction: column;
   gap: 12px;
   max-width: 960px;
-  height: calc(100vh - 120px);
+  height: 100%;
+  min-height: 0;
 }
 
 .page-header {
@@ -253,7 +263,7 @@ async function sendMessage() {
 .messages-card {
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .messages-container {

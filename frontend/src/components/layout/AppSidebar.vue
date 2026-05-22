@@ -96,6 +96,11 @@ const navItems = [
     label: t('sidebar.chat'),
     icon: 'ChatbubbleOutline',
   },
+  {
+    path: '/chat-history',
+    label: t('sidebar.chatHistory'),
+    icon: 'TimeOutline',
+  },
 ];
 </script>
 

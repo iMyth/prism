@@ -26,14 +26,13 @@ export const reloadSkills = () => api.get('/admin/skills/reload');
 // MCP Servers
 export const getMcpServers = () => api.get('/mcp/servers');
 export const getMcpServer = (name) => api.get(`/mcp/servers/${name}`);
-export const getMcpServerReadme = (name) => api.get(`/mcp/servers/${name}/readme`);
 export const getMcpTools = () => api.get('/mcp/tools');
 export const registerMcpServer = (data) => api.post('/admin/mcp/servers', data);
 export const updateMcpServer = (name, data) => api.put(`/admin/mcp/servers/${name}`, data);
 export const probeMcpServer = (name) => api.post(`/admin/mcp/servers/${name}/probe`);
+export const discoverMcpServer = (name) => api.post(`/admin/mcp/servers/${name}/discover`, {}, { timeout: 30000 });
 export const deleteMcpServer = (name) => api.delete(`/admin/mcp/servers/${name}`);
-export const syncMcpServers = () => api.post('/admin/mcp/sync');
-export const callMcpTool = (data) => api.post('/mcp/call', data);
+export const callMcpTool = (data) => api.post('/mcp/call', data, { timeout: 60000 });
 
 // Stats
 export const getTokenStats = () => api.get('/stats/tokens');

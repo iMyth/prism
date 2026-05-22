@@ -43,5 +43,7 @@ const sidebarCollapsed = ref(false);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 28px;
+  display: flex;
+  flex-direction: column;
 }
 </style>

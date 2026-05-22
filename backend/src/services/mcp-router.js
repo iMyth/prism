@@ -1,11 +1,13 @@
+import { discoverTools, pingServer } from './mcp-client.js';
+
 const COLLECTION = 'mcp_servers';
 
 export default class McpRouterService {
   constructor(fastify) {
     this.fastify = fastify;
-    this.servers = new Map(); // name -> server config (in-memory cache)
-    this.toolsIndex = new Map(); // toolName -> { serverName, server }
-    this.col = null; // MongoDB collection
+    this.servers = new Map();
+    this.toolsIndex = new Map();
+    this.col = null;
   }
 
   async init() {
@@ -13,48 +15,40 @@ export default class McpRouterService {
     await this.col.createIndex({ name: 1 }, { unique: true });
   }
 
-  /** Load all MCP servers from MongoDB into memory cache */
   async loadFromDB() {
     if (!this.col) await this.init();
-
     this.servers.clear();
     this.toolsIndex.clear();
-
     const docs = await this.col.find({}).toArray();
     for (const doc of docs) {
-      this.registerInMemory(doc, false);
+      this._addToMemory(doc);
     }
-
     this.fastify.log.info(`Loaded ${this.servers.size} MCP servers from MongoDB`);
   }
 
-  /** Keep backward-compat alias */
   async load() {
     return this.loadFromDB();
   }
 
-  /** Add to in-memory maps only (no DB write) */
-  registerInMemory(config, _save) {
-    const { name, url, tools, roles, description } = config;
+  /** Add server to in-memory maps (no DB write) */
+  _addToMemory(config) {
     const server = {
       ...config,
-      name,
-      url,
-      description: description || '',
+      name: config.name,
+      url: config.url,
+      description: config.description || '',
       status: config.status ?? 'unknown',
-      roles: roles ?? ['developer'],
-      tools: tools ?? [],
+      roles: config.roles ?? ['developer'],
+      tools: config.tools ?? [],
       headers: config.headers ?? {},
       created_at: config.created_at || new Date().toISOString(),
       last_probed: config.last_probed || null,
     };
-    this.servers.set(name, server);
-
+    this.servers.set(server.name, server);
     for (const tool of server.tools) {
-      this.toolsIndex.set(tool.name, { serverName: name, server });
+      this.toolsIndex.set(tool.name, { serverName: server.name, server });
     }
-
-    this.fastify.log.info(`Registered MCP server: ${name} (${server.tools.length} tools)`);
+    this.fastify.log.info(`Registered MCP server: ${server.name} (${server.tools.length} tools)`);
   }
 
   /** Register a new server (upsert to MongoDB + memory) */
@@ -75,12 +69,19 @@ export default class McpRouterService {
       { upsert: true },
     );
 
-    this.registerInMemory(doc, false);
+    // Remove old tools from index before re-adding
+    const old = this.servers.get(config.name);
+    if (old) {
+      for (const tool of old.tools) {
+        this.toolsIndex.delete(tool.name);
+      }
+    }
+    this._addToMemory(doc);
+    return doc;
   }
 
-  /** Unregister a server (delete from MongoDB + memory) */
+  /** Unregister a server */
   async unregister(name) {
-    const result = await this.col.deleteOne({ name });
     const server = this.servers.get(name);
     if (server) {
       for (const tool of server.tools) {
@@ -88,62 +89,111 @@ export default class McpRouterService {
       }
       this.servers.delete(name);
     }
+    const result = await this.col.deleteOne({ name });
     return result.deletedCount > 0 || !!server;
+  }
+
+  /**
+   * Discover tools from an MCP server via tools/list.
+   * Updates the server record in DB and memory.
+   * Returns { tools, status, latency, error? }
+   */
+  async discover(name) {
+    const server = this.servers.get(name);
+    if (!server) return { status: 'not_found' };
+
+    const start = Date.now();
+    try {
+      const tools = await discoverTools(server.url, server.headers);
+      const latency = Date.now() - start;
+
+      // Update server tools
+      // Remove old tools from index
+      for (const tool of server.tools) {
+        this.toolsIndex.delete(tool.name);
+      }
+
+      server.tools = tools.map((t) => ({
+        name: t.name,
+        description: t.description || '',
+        inputSchema: t.inputSchema || t.input_schema || {},
+      }));
+      server.status = 'online';
+      server.last_probed = new Date().toISOString();
+      server.probe_latency = latency;
+      server.updated_at = new Date().toISOString();
+
+      // Re-index tools
+      for (const tool of server.tools) {
+        this.toolsIndex.set(tool.name, { serverName: name, server });
+      }
+
+      // Persist to DB
+      await this.col.updateOne(
+        { name },
+        { $set: { tools: server.tools, status: server.status, last_probed: server.last_probed, probe_latency: latency, updated_at: server.updated_at } },
+      );
+
+      this.fastify.log.info(`[mcp-discover] ${name}: found ${tools.length} tools (${latency}ms)`);
+      return { tools: server.tools, status: 'online', latency };
+    } catch (err) {
+      server.status = 'offline';
+      server.last_probed = new Date().toISOString();
+      server.probe_error = err.message;
+
+      await this.col.updateOne(
+        { name },
+        { $set: { status: 'offline', last_probed: server.last_probed, probe_error: err.message } },
+      );
+
+      this.fastify.log.error(`[mcp-discover] ${name} failed: ${err.message}`);
+      return { tools: [], status: 'offline', latency: Date.now() - start, error: err.message };
+    }
+  }
+
+  /**
+   * Quick health check via MCP initialize.
+   */
+  async probe(name) {
+    const server = this.servers.get(name);
+    if (!server) return { status: 'not_found' };
+
+    const result = await pingServer(server.url, server.headers);
+    server.status = result.ok ? 'online' : 'offline';
+    server.last_probed = new Date().toISOString();
+    server.probe_latency = result.latency;
+
+    if (!result.ok) server.probe_error = result.error;
+
+    await this.col.updateOne(
+      { name },
+      { $set: { status: server.status, last_probed: server.last_probed, probe_latency: result.latency, ...(result.ok ? {} : { probe_error: result.error }) } },
+    );
+
+    return { status: server.status, latency: result.latency, info: result.info, error: result.error };
   }
 
   /** Route a tool call to the appropriate MCP server */
   route(toolName) {
     const entry = this.toolsIndex.get(toolName);
     if (!entry) return null;
-    return {
-      server: entry.server,
-      url: `${entry.server.url}/tools/${toolName}`,
-    };
+    return { server: entry.server, toolName };
   }
 
-  /** Check if user has access to a given server based on their roles */
+  /** Check if user has access */
   hasAccess(server, userRoles) {
     if (!server.roles || server.roles.length === 0) return true;
     if (!userRoles || userRoles.length === 0) return false;
     return server.roles.some((r) => userRoles.includes(r));
   }
 
-  /** Probe a server's health */
-  async probe(name) {
-    const server = this.servers.get(name);
-    if (!server) return { status: 'not_found' };
-
-    try {
-      const res = await fetch(server.url, {
-        method: 'GET',
-        signal: AbortSignal.timeout(5000),
-      });
-      server.status = res.ok ? 'online' : 'offline';
-    } catch {
-      server.status = 'offline';
-    }
-    server.last_probed = new Date().toISOString();
-
-    // Update in MongoDB
-    await this.col.updateOne(
-      { name },
-      { $set: { status: server.status, last_probed: server.last_probed } },
-    );
-
-    return { status: server.status, last_probed: server.last_probed };
-  }
-
   /** Discover all available tools across all registered servers */
-  discover(userRoles) {
+  discoverAll(userRoles) {
     const tools = [];
     for (const [name, server] of this.servers) {
       if (!this.hasAccess(server, userRoles)) continue;
       for (const tool of server.tools) {
-        tools.push({
-          ...tool,
-          server: name,
-          server_url: server.url,
-        });
+        tools.push({ ...tool, server: name, server_url: server.url });
       }
     }
     return tools;
@@ -155,131 +205,5 @@ export default class McpRouterService {
 
   get(name) {
     return this.servers.get(name) || null;
-  }
-
-  /**
-   * Sync MCP servers from all repositories under a GitLab group
-   * Each repo should have mcp-server.json or mcp-server.yaml in root
-   */
-  async syncFromGitLabGroup(groupPath, accessToken) {
-    if (!accessToken) {
-      throw new Error('GitLab access token is required');
-    }
-
-    const baseUrl = process.env.GITLAB_URL || 'https://gitlab.twyfordtile.com';
-
-    // Fetch all projects in the group
-    const projectsUrl = `${baseUrl}/api/v4/groups/${encodeURIComponent(groupPath)}/projects?per_page=100`;
-    const projectsRes = await fetch(projectsUrl, {
-      headers: { 'PRIVATE-TOKEN': accessToken },
-    });
-
-    if (!projectsRes.ok) {
-      throw new Error(`Failed to fetch GitLab group projects: ${projectsRes.statusText}`);
-    }
-
-    const projects = await projectsRes.json();
-    let synced = 0;
-    let errors = 0;
-
-    for (const project of projects) {
-      try {
-        // Try to fetch mcp-server.json first, then mcp-server.yaml
-        let metadata = null;
-        let metadataSource = null;
-
-        for (const filename of ['mcp-server.json', 'mcp-server.yaml', 'mcp-server.yml']) {
-          try {
-            const fileUrl = `${baseUrl}/api/v4/projects/${project.id}/repository/files/${encodeURIComponent(filename)}/raw`;
-            const fileRes = await fetch(fileUrl, {
-              headers: { 'PRIVATE-TOKEN': accessToken },
-            });
-
-            if (fileRes.ok) {
-              const content = await fileRes.text();
-              if (filename.endsWith('.json')) {
-                metadata = JSON.parse(content);
-              } else {
-                // Simple YAML parsing - assuming key: value format
-                metadata = {};
-                for (const line of content.split('\n')) {
-                  const match = line.match(/^([^:]+):\s*(.+)$/);
-                  if (match) {
-                    const key = match[1].trim();
-                    const value = match[2].trim();
-                    // Try to parse arrays and objects
-                    if (value.startsWith('[') || value.startsWith('{')) {
-                      metadata[key] = JSON.parse(value.replace(/'/g, '"'));
-                    } else {
-                      metadata[key] = value.replace(/^['"]|['"]$/g, '');
-                    }
-                  }
-                }
-              }
-              metadataSource = filename;
-              break;
-            }
-          } catch (e) {
-            // File not found or parse error, try next
-          }
-        }
-
-        if (!metadata) {
-          this.fastify.log.warn(`[mcp-sync] No metadata file found in ${project.path_with_namespace}, skipping`);
-          errors++;
-          continue;
-        }
-
-        // Fetch README
-        let readme = '';
-        for (const readmeFile of ['README.md', 'readme.md']) {
-          try {
-            const readmeUrl = `${baseUrl}/api/v4/projects/${project.id}/repository/files/${encodeURIComponent(readmeFile)}/raw`;
-            const readmeRes = await fetch(readmeUrl, { headers: { 'PRIVATE-TOKEN': accessToken } });
-            if (readmeRes.ok) {
-              readme = await readmeRes.text();
-              break;
-            }
-          } catch { /* skip */ }
-        }
-
-        // Use repo name as server name if not specified
-        const serverName = metadata.name || project.path;
-        const serverConfig = {
-          name: serverName,
-          url: metadata.url || '',
-          description: metadata.description || project.description || '',
-          readme,
-          status: metadata.status || 'unknown',
-          roles: Array.isArray(metadata.roles) ? metadata.roles : ['developer'],
-          tools: Array.isArray(metadata.tools) ? metadata.tools : [],
-          headers: metadata.headers || {},
-          gitlab: {
-            group: groupPath,
-            repo: project.path,
-            project_id: project.id,
-            url: project.web_url,
-            branch: project.default_branch,
-            metadata_source: metadataSource,
-          },
-          synced_at: new Date().toISOString(),
-        };
-
-        await this.register(serverConfig);
-        synced++;
-
-        this.fastify.log.info(`[mcp-sync] ✓ Synced ${serverName} from ${project.path_with_namespace}`);
-      } catch (err) {
-        errors++;
-        this.fastify.log.error(`[mcp-sync] ✗ Failed to sync ${project.path_with_namespace}: ${err.message}`);
-      }
-    }
-
-    return {
-      synced,
-      errors,
-      total: this.servers.size,
-      group: groupPath,
-    };
   }
 }

@@ -1,5 +1,46 @@
-import DLPInterceptor from '../middleware/dlp-interceptor.js';
+import { ObjectId } from 'mongodb';
+import DLPInterceptor, { DLP_BLOCK_MARKER } from '../middleware/dlp-interceptor.js';
 import TokenStatsService from '../services/token-stats.js';
+
+/**
+ * 清洗历史消息：移除被 DLP 拦截的用户消息 + DLP 警告回复对，
+ * 防止敏感内容通过后续请求泄漏到上游模型。
+ * 通过零宽字符标记识别 DLP 回复，与语言/翻译无关。
+ */
+function sanitizeMessages(messages) {
+  if (!Array.isArray(messages) || messages.length === 0) return messages;
+
+  const blocked = new Set();
+  for (let i = 0; i < messages.length - 1; i++) {
+    if (
+      messages[i].role === 'user' &&
+      messages[i + 1].role === 'assistant' &&
+      messages[i + 1].content?.includes(DLP_BLOCK_MARKER)
+    ) {
+      blocked.add(i);
+      blocked.add(i + 1);
+    }
+  }
+  return blocked.size ? messages.filter((_, i) => !blocked.has(i)) : messages;
+}
+
+/**
+ * Save chat session to MongoDB (fire-and-forget, non-blocking)
+ */
+function saveChatSession(fastify, { sessionId, user, model, messages }) {
+  const col = fastify.mongo.collection('chat_history');
+  const title = messages.find((m) => m.role === 'user')?.content?.slice(0, 50) || 'Untitled';
+  const now = new Date();
+
+  col.updateOne(
+    { session_id: sessionId },
+    {
+      $set: { model, messages, message_count: messages.length, updated_at: now },
+      $setOnInsert: { user, title, created_at: now },
+    },
+    { upsert: true },
+  ).catch((err) => fastify.log.error(`[ChatHistory] save failed: ${err.message}`));
+}
 
 export default async function chatRoutes(fastify) {
   const dlp = new DLPInterceptor(fastify);
@@ -10,15 +51,17 @@ export default async function chatRoutes(fastify) {
 
   // TODO: 临时测试接口，上线前删除
   fastify.post('/test/chat', {
+    preHandler: [dlp.check.bind(dlp)],
     handler: async (request, reply) => {
       if (!upstreamKey) {
         return reply.code(500).send({ error: 'MODEL_API_KEY not configured' });
       }
 
       const body = request.body ?? {};
+      const sessionId = request.headers['x-session-id'] || new ObjectId().toString();
       const payload = {
         model: body.model ?? 'qwen-turbo',
-        messages: body.messages ?? [{ role: 'user', content: 'hello, say hi in one word' }],
+        messages: sanitizeMessages(body.messages ?? [{ role: 'user', content: 'hello, say hi in one word' }]),
         ...body,
       };
 
@@ -37,6 +80,14 @@ export default async function chatRoutes(fastify) {
           tokenStats.record('admin', payload.model, data.usage.prompt_tokens, data.usage.completion_tokens)
             .catch((err) => fastify.log.error('Test token stats error:', err));
         }
+        // Save chat history (fire-and-forget)
+        const assistantContent = data.choices?.[0]?.message?.content || '';
+        saveChatSession(fastify, {
+          sessionId,
+          user: 'admin',
+          model: payload.model,
+          messages: [...payload.messages, { role: 'assistant', content: assistantContent }],
+        });
         return reply.code(upstreamRes.status).send(data);
       } catch (err) {
         fastify.log.error('Test proxy error:', err);
@@ -51,6 +102,13 @@ export default async function chatRoutes(fastify) {
       const model = request.body?.model ?? 'unknown';
       const userId = request.user?.id ?? 'anonymous';
       const isStream = request.body?.stream === true;
+      const sessionId = request.headers['x-session-id'] || new ObjectId().toString();
+
+      // 清洗历史消息，移除 DLP 拦截对，防止敏感内容泄漏到上游
+      const sanitizedBody = {
+        ...request.body,
+        messages: sanitizeMessages(request.body?.messages ?? []),
+      };
 
       try {
         const upstreamRes = await fetch(`${upstream}/chat/completions`, {
@@ -59,7 +117,7 @@ export default async function chatRoutes(fastify) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${upstreamKey}`,
           },
-          body: JSON.stringify(request.body),
+          body: JSON.stringify(sanitizedBody),
         });
 
         // Record token usage (non-streaming only; streaming usage comes in last chunk)
@@ -69,6 +127,14 @@ export default async function chatRoutes(fastify) {
             tokenStats.record(userId, model, data.usage.prompt_tokens, data.usage.completion_tokens)
               .catch((err) => fastify.log.error('Token stats error:', err));
           }
+          // Save chat history (fire-and-forget)
+          const assistantContent = data.choices?.[0]?.message?.content || '';
+          saveChatSession(fastify, {
+            sessionId,
+            user: userId,
+            model,
+            messages: [...sanitizedBody.messages, { role: 'assistant', content: assistantContent }],
+          });
           return reply.code(upstreamRes.status).send(data);
         }
 
@@ -81,6 +147,7 @@ export default async function chatRoutes(fastify) {
         );
 
         let usageBuffer = '';
+        let assistantContent = '';
         const reader = upstreamRes.body.getReader();
         const decoder = new TextDecoder();
 
@@ -92,13 +159,16 @@ export default async function chatRoutes(fastify) {
           usageBuffer += chunk;
           reply.raw.socket.write(value);
 
-          // Check last SSE event for usage
-          const lines = usageBuffer.split('\n');
-          const lastLines = lines.slice(-20); // check trailing events
-          for (const line of lastLines) {
+          // Parse SSE events to accumulate assistant content and extract usage
+          const lines = chunk.split('\n');
+          for (const line of lines) {
             if (line.startsWith('data: ') && !line.includes('[DONE]')) {
               try {
                 const event = JSON.parse(line.slice(6));
+                // Accumulate assistant content
+                const delta = event.choices?.[0]?.delta?.content ?? '';
+                assistantContent += delta;
+                // Extract usage from final chunk
                 if (event?.usage) {
                   tokenStats.record(userId, model, event.usage.prompt_tokens, event.usage.completion_tokens)
                     .catch((err) => fastify.log.error('Token stats error (stream):', err));
@@ -113,6 +183,14 @@ export default async function chatRoutes(fastify) {
             usageBuffer = usageBuffer.slice(-4096);
           }
         }
+
+        // Save chat history (fire-and-forget)
+        saveChatSession(fastify, {
+          sessionId,
+          user: userId,
+          model,
+          messages: [...sanitizedBody.messages, { role: 'assistant', content: assistantContent }],
+        });
 
         reply.raw.socket.end();
         return reply;

@@ -52,6 +52,12 @@ const routes = [
         component: () => import('../views/dashboard/ChatPlayground.vue'),
         meta: { title: 'nav.chat', icon: 'chatbubble' },
       },
+      {
+        path: 'chat-history',
+        name: 'Chat History',
+        component: () => import('../views/dashboard/ChatHistoryPage.vue'),
+        meta: { title: 'nav.chatHistory', icon: 'time' },
+      },
     ],
   },
 ];

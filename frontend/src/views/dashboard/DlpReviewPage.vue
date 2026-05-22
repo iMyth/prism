@@ -6,6 +6,10 @@
         <h2 class="page-heading">{{ $t('dlp.title') }}</h2>
         <p class="page-desc">{{ $t('dlp.desc') }}</p>
       </div>
+      <n-button ghost size="small" :loading="loading" @click="fetchStats">
+        <template #icon><n-icon :component="RefreshOutline" /></template>
+        {{ $t('common.refresh') }}
+      </n-button>
     </div>
 
     <!-- Info Card -->
@@ -60,43 +64,98 @@
       </GlassCard>
     </div>
 
-    <!-- Placeholder Stats -->
+    <!-- Stats -->
     <GlassCard class="card-enter" style="animation-delay: 400ms" padding="32px">
       <div class="placeholder-stats">
         <div class="placeholder-item">
-          <div class="placeholder-value">-</div>
+          <div class="placeholder-value">{{ stats.scanned }}</div>
           <div class="placeholder-label">{{ $t('dlp.requestsScanned') }}</div>
         </div>
         <div class="placeholder-divider" />
         <div class="placeholder-item">
-          <div class="placeholder-value">-</div>
+          <div class="placeholder-value">{{ stats.blocked }}</div>
           <div class="placeholder-label">{{ $t('dlp.blockedRequests') }}</div>
         </div>
         <div class="placeholder-divider" />
         <div class="placeholder-item">
-          <div class="placeholder-value">-</div>
+          <div class="placeholder-value">{{ stats.avgLatencyMs }}ms</div>
           <div class="placeholder-label">{{ $t('dlp.avgScanLatency') }}</div>
         </div>
         <div class="placeholder-divider" />
         <div class="placeholder-item">
-          <div class="placeholder-value">-</div>
+          <div class="placeholder-value">{{ stats.falsePositiveRate }}%</div>
           <div class="placeholder-label">{{ $t('dlp.falsePositiveRate') }}</div>
         </div>
       </div>
+    </GlassCard>
+
+    <!-- Audit Logs -->
+    <GlassCard class="card-enter" style="animation-delay: 480ms" padding="20px">
+      <h3 style="margin: 0 0 16px; font-size: 15px; font-weight: 600;">{{ $t('dlp.auditLog') }}</h3>
+      <n-data-table
+        :columns="logColumns"
+        :data="logs"
+        :loading="loading"
+        :bordered="false"
+        size="small"
+        :pagination="{ pageSize: 10 }"
+      />
     </GlassCard>
   </div>
 </template>
 
 <script setup>
-import { NIcon } from 'naive-ui';
+import { ref, onMounted, h } from 'vue';
+import { NIcon, NDataTable, NTag, NButton } from 'naive-ui';
 import {
   ShieldCheckmarkOutline,
   EyeOffOutline,
   KeyOutline,
   WarningOutline,
   DocumentLockOutline,
+  RefreshOutline,
 } from '@vicons/ionicons5';
 import GlassCard from '../../components/ui/GlassCard.vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
+const loading = ref(false);
+const stats = ref({ scanned: 0, blocked: 0, avgLatencyMs: 0, falsePositiveRate: 0 });
+const logs = ref([]);
+
+const logColumns = [
+  { title: t('dlp.time'), key: 'timestamp', width: 180, render: (row) => new Date(row.timestamp).toLocaleString() },
+  { title: t('dlp.user'), key: 'user', width: 120 },
+  { title: t('dlp.modelCol'), key: 'model', width: 140 },
+  { title: t('dlp.inputSize'), key: 'input_len', width: 100 },
+  {
+    title: t('dlp.status'),
+    key: 'upstream_status',
+    width: 100,
+    render: (row) => h(NTag, { type: row.upstream_status === 'blocked' ? 'error' : 'success', size: 'small' }, () =>
+      row.upstream_status === 'blocked' ? t('dlp.blocked') : t('dlp.allowed'),
+    ),
+  },
+];
+
+async function fetchStats() {
+  loading.value = true;
+  try {
+    const apiKey = localStorage.getItem('api_key');
+    const res = await fetch('/api/stats/dlp', { headers: { 'x-api-key': apiKey } });
+    if (res.ok) {
+      const data = await res.json();
+      stats.value = data.today;
+      logs.value = data.logs;
+    }
+  } catch (err) {
+    console.error('Failed to fetch DLP stats:', err);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(fetchStats);
 </script>
 
 <style scoped>
