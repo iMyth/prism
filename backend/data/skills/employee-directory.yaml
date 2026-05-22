@@ -1,0 +1,38 @@
+name: employee-directory
+description: Query employee information from the HR system
+version: "1.0"
+status: online
+category: hr
+roles:
+  - admin
+  - developer
+tools:
+  - name: search_employee
+    description: Search employees by name, department, or email
+    input_schema:
+      type: object
+      properties:
+        query:
+          type: string
+          description: Search keyword (name, email, or department)
+        department:
+          type: string
+          description: Filter by department
+      required:
+        - query
+  - name: get_employee_detail
+    description: Get detailed employee information by ID
+    input_schema:
+      type: object
+      properties:
+        employee_id:
+          type: string
+          description: Employee ID
+      required:
+        - employee_id
+  - name: list_departments
+    description: List all departments and their structure
+tags:
+  - hr
+  - people
+  - directory

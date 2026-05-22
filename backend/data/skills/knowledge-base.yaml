@@ -1,0 +1,53 @@
+name: knowledge-base
+description: Search and retrieve articles from the internal knowledge base (Confluence/Wiki)
+version: "1.2"
+status: online
+category: docs
+roles:
+  - admin
+  - developer
+tools:
+  - name: search_articles
+    description: Search knowledge base articles by keyword
+    input_schema:
+      type: object
+      properties:
+        query:
+          type: string
+          description: Search keyword
+        space:
+          type: string
+          description: Confluence space key (optional)
+        limit:
+          type: integer
+          description: Max results (default 10)
+      required:
+        - query
+  - name: get_article
+    description: Get full article content by ID
+    input_schema:
+      type: object
+      properties:
+        article_id:
+          type: string
+          description: Article ID or page key
+      required:
+        - article_id
+  - name: create_article
+    description: Create a new knowledge base article
+    input_schema:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        space:
+          type: string
+      required:
+        - title
+        - content
+tags:
+  - docs
+  - wiki
+  - knowledge

@@ -1,86 +1,103 @@
+import SkillsSync from '../services/skills-sync.js';
+
 export default async function skillsRoutes(fastify) {
-  // GET /api/skills - list enabled skills
+  const skillsSync = new SkillsSync(fastify);
+
+  // Initialize on startup
+  await skillsSync.init();
+
+  // Expose on fastify instance
+  fastify.decorate('skillsSync', skillsSync);
+
+  // ===== Public / Read =====
+
+  // GET /api/skills - list all skills (optionally ?status=online)
   fastify.get('/api/skills', async (request, reply) => {
-    const skills = await fastify.mongo
-      .collection('skills')
-      .find({ status: 'online' })
-      .toArray();
-    return skills;
+    const { status } = request.query;
+    return skillsSync.list(status);
   });
 
-  // POST /api/admin/skills - register new MCP Server
+  // GET /api/skills/:name - get specific skill details
+  fastify.get('/api/skills/:name', async (request, reply) => {
+    const skill = skillsSync.get(request.params.name);
+    if (!skill) return reply.code(404).send({ error: 'Skill not found' });
+    return skill;
+  });
+
+  // ===== Admin =====
+
+  // POST /api/admin/skills - create or update a skill
   fastify.post('/api/admin/skills', {
+    preHandler: [fastify.authenticate],
+    handler: async (request, reply) => {
+      const { name, ...rest } = request.body;
+      if (!name) return reply.code(400).send({ error: 'Skill name is required' });
+
+      const skill = await skillsSync.upskill(name, rest);
+      return reply.code(201).send(skill);
+    },
+  });
+
+  // PUT /api/admin/skills/:name - update skill
+  fastify.put('/api/admin/skills/:name', {
+    preHandler: [fastify.authenticate],
+    handler: async (request, reply) => {
+      const { name } = request.params;
+      const existing = skillsSync.get(name);
+      if (!existing) return reply.code(404).send({ error: 'Skill not found' });
+
+      const skill = await skillsSync.upskill(name, { ...existing, ...request.body });
+      return skill;
+    },
+  });
+
+  // DELETE /api/admin/skills/:name
+  fastify.delete('/api/admin/skills/:name', {
+    preHandler: [fastify.authenticate],
+    handler: async (request, reply) => {
+      const { name } = request.params;
+      const removed = await skillsSync.remove(name);
+      if (!removed) return reply.code(404).send({ error: 'Skill not found' });
+      return reply.code(204).send();
+    },
+  });
+
+  // ===== GitLab Sync =====
+
+  // POST /api/admin/skills/sync - sync from GitLab
+  fastify.post('/api/admin/skills/sync', {
     preHandler: [fastify.authenticate],
     schema: {
       body: {
         type: 'object',
-        required: ['name', 'url'],
         properties: {
-          name: { type: 'string' },
-          url: { type: 'string', format: 'uri' },
-          roles: { type: 'array', items: { type: 'string' } },
+          project: { type: 'string' },
+          branch: { type: 'string' },
+          token: { type: 'string' },
         },
       },
     },
     handler: async (request, reply) => {
-      const { name, url, roles } = request.body;
+      const { project, branch, token } = request.body ?? {};
+      const projectPath = project || process.env.GITLAB_SKILLS_PROJECT || 'skills/internal-mcp';
+      const branchName = branch || 'main';
 
-      // Probe connectivity
-      let status = 'offline';
       try {
-        const probe = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(3000) });
-        if (probe.ok) status = 'online';
-      } catch {
-        fastify.log.warn(`Skill probe failed for ${name} at ${url}`);
+        const result = await skillsSync.syncFromGitLab(projectPath, branchName, token);
+        return result;
+      } catch (err) {
+        fastify.log.error(`GitLab sync failed: ${err.message}`);
+        return reply.code(502).send({ error: `GitLab sync failed: ${err.message}` });
       }
-
-      const doc = {
-        name,
-        url,
-        status,
-        roles: roles ?? ['developer'],
-        last_probed: new Date(),
-        created_at: new Date(),
-      };
-
-      const result = await fastify.mongo.collection('skills').insertOne(doc);
-      return reply.code(201).send({ id: result.insertedId, ...doc });
     },
   });
 
-  // PUT /api/admin/skills/:id - update skill
-  fastify.put('/api/admin/skills/:id', {
+  // GET /api/admin/skills/index - reload from local filesystem
+  fastify.get('/api/admin/skills/reload', {
     preHandler: [fastify.authenticate],
-    handler: async (request, reply) => {
-      const { id } = request.params;
-      const { status, roles } = request.body;
-
-      const result = await fastify.mongo
-        .collection('skills')
-        .findOneAndUpdate(
-          { _id: new (await import('mongodb')).ObjectId(id) },
-          { $set: { status, roles, last_probed: new Date() } },
-          { returnDocument: 'after' },
-        );
-
-      if (!result) return reply.code(404).send({ error: 'Skill not found' });
-      return result;
-    },
-  });
-
-  // DELETE /api/admin/skills/:id
-  fastify.delete('/api/admin/skills/:id', {
-    preHandler: [fastify.authenticate],
-    handler: async (request, reply) => {
-      const { id } = request.params;
-      const result = await fastify.mongo
-        .collection('skills')
-        .deleteOne({ _id: new (await import('mongodb')).ObjectId(id) });
-
-      if (result.deletedCount === 0) {
-        return reply.code(404).send({ error: 'Skill not found' });
-      }
-      return reply.code(204).send();
+    handler: async (request) => {
+      await skillsSync.loadLocal();
+      return { reloaded: skillsSync.list().length };
     },
   });
 }

@@ -27,7 +27,50 @@ export default class TokenStatsService {
   async getUserStats(userId) {
     const pattern = `token:stats:${userId}:daily:*`;
     const keys = await this.scanKeys(pattern);
+    return this._aggregateFromKeys(keys);
+  }
 
+  /**
+   * List all users with their total token usage, sorted by consumption.
+   */
+  async getAllUserStats(dateRange = 'all') {
+    const datePattern = dateRange === 'all' ? '*' : `${dateRange}`;
+    const pattern = `token:stats:*:daily:${datePattern}`;
+    const keys = await this.scanKeys(pattern);
+
+    // Group keys by userId
+    const userKeys = new Map();
+    for (const key of keys) {
+      // token:stats:{userId}:daily:{date}
+      const parts = key.split(':');
+      if (parts.length >= 5 && parts[0] === 'token' && parts[1] === 'stats') {
+        const userId = parts.slice(2, -2).join(':'); // handle userIds with colons
+        if (!userKeys.has(userId)) userKeys.set(userId, []);
+        userKeys.get(userId).push(key);
+      }
+    }
+
+    const users = [];
+    let globalPrompt = 0, globalCompletion = 0, globalTotal = 0;
+
+    for (const [userId, uKeys] of userKeys) {
+      const stats = await this._aggregateFromKeys(uKeys);
+      users.push({ userId, ...stats });
+      globalPrompt += stats.prompt;
+      globalCompletion += stats.completion;
+      globalTotal += stats.total;
+    }
+
+    // Sort by total descending
+    users.sort((a, b) => b.total - a.total);
+
+    return { users, total_users: users.length, global_prompt: globalPrompt, global_completion: globalCompletion, global_total: globalTotal };
+  }
+
+  /**
+   * Aggregate token stats from a list of Redis keys.
+   */
+  async _aggregateFromKeys(keys) {
     let prompt = 0, completion = 0, total = 0;
     const daily = [];
 
@@ -59,9 +102,9 @@ export default class TokenStatsService {
     const keys = [];
     let cursor = 0;
     do {
-      const [next, batch] = await this.redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
-      cursor = parseInt(next, 10);
-      keys.push(...batch);
+      const result = await this.redis.scan(cursor, { MATCH: pattern, COUNT: 100 });
+      cursor = result.cursor;
+      keys.push(...result.keys);
     } while (cursor !== 0);
     return keys;
   }

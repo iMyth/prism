@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx vite *)",
+      "Bash(redis-cli ping *)",
+      "Bash(xargs -r redis-cli DEL)",
+      "Bash(node test-token-stats.mjs)",
+      "WebFetch(domain:gitlab.twyfordtile.com)",
+      "Bash(pnpm add *)",
+      "Bash(npm install *)",
+      "Bash(cat ~/.npmrc 2>/dev/null || echo \"No .npmrc\"; cat /Users/mythchow/Desktop/sunda/ai/platform/backend/.npmrc 2>/dev/null || echo \"No project .npmrc\")",
+      "Read(//Users/mythchow/**)",
+      "Bash(node -e ' *)",
+      "Bash(find /home/user -type f -name \"*.vue\" -o -name \"*.js\" -o -name \"*.css\" -o -name \"*.json\" 2>/dev/null | head -50)",
+      "Read(//home/**)",
+      "Bash(ls -la /)",
+      "Bash(find /Users -type f \\\\\\( -name \"*.vue\" -o -name \"main.js\" -o -name \"package.json\" \\\\\\) 2>/dev/null | grep -v node_modules | grep -v .Trash | head -50)",
+      "Read(//Users/**)",
+      "Bash(mkdir -p /Users/mythchow/.claude/plans)",
+      "Bash(npm run *)"
+    ],
+    "additionalDirectories": [
+      "/Users/mythchow/.claude/plans"
+    ]
+  }
+}

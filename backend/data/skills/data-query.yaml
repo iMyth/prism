@@ -1,0 +1,57 @@
+name: data-query
+description: Query internal databases and generate data reports
+version: "0.5"
+status: offline
+category: data
+roles:
+  - admin
+tools:
+  - name: run_sql_query
+    description: Execute a read-only SQL query on a specified database
+    input_schema:
+      type: object
+      properties:
+        database:
+          type: string
+          description: Target database name
+        sql:
+          type: string
+          description: SQL query (SELECT only)
+        limit:
+          type: integer
+          description: Max rows (default 100)
+      required:
+        - database
+        - sql
+  - name: get_table_schema
+    description: Get table structure and column info
+    input_schema:
+      type: object
+      properties:
+        database:
+          type: string
+        table:
+          type: string
+      required:
+        - database
+        - table
+  - name: export_report
+    description: Generate and export a data report as CSV
+    input_schema:
+      type: object
+      properties:
+        query_name:
+          type: string
+          description: Predefined query name
+        format:
+          type: string
+          description: Export format (csv, excel)
+        filters:
+          type: object
+          description: Query filters
+      required:
+        - query_name
+tags:
+  - data
+  - analytics
+  - reports

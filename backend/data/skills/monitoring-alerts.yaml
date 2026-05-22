@@ -1,0 +1,63 @@
+name: monitoring-alerts
+description: Query system monitoring data and manage alerts from Grafana/Prometheus
+version: "1.0"
+status: online
+category: ops
+roles:
+  - admin
+tools:
+  - name: get_service_health
+    description: Get health status of a service or host
+    input_schema:
+      type: object
+      properties:
+        service:
+          type: string
+          description: Service name or hostname
+        duration:
+          type: string
+          description: Time window (e.g. 1h, 24h)
+      required:
+        - service
+  - name: query_metrics
+    description: Query time-series metrics from Prometheus
+    input_schema:
+      type: object
+      properties:
+        query:
+          type: string
+          description: PromQL query
+        start:
+          type: string
+          description: Start time (ISO 8601)
+        end:
+          type: string
+          description: End time (ISO 8601)
+      required:
+        - query
+  - name: list_alerts
+    description: List active or recent alerts
+    input_schema:
+      type: object
+      properties:
+        severity:
+          type: string
+          description: Filter by severity (critical, warning, info)
+        status:
+          type: string
+          description: Filter by status (firing, resolved)
+  - name: acknowledge_alert
+    description: Acknowledge an active alert
+    input_schema:
+      type: object
+      properties:
+        alert_id:
+          type: string
+        reason:
+          type: string
+      required:
+        - alert_id
+tags:
+  - ops
+  - monitoring
+  - alerts

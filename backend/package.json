@@ -6,12 +6,13 @@
   "type": "module",
   "main": "src/app.js",
   "scripts": {
-    "dev": "fastify start -l info src/app.js -w",
-    "start": "fastify start -l info src/app.js",
+    "dev": "fastify start -c fastify.config.cjs -l info src/app.js -w",
+    "start": "fastify start -c fastify.config.cjs -l info src/app.js",
     "lint": "eslint src/"
   },
   "dependencies": {
     "@fastify/autoload": "^6.0.0",
+    "@fastify/cli": "^5.0.0",
     "@fastify/cors": "^10.0.0",
     "@fastify/sensible": "^6.0.0",
     "accesscontrol": "^2.2.1",

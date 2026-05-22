@@ -1,0 +1,373 @@
+[
+  {
+    "name": "hr-service",
+    "url": "http://hr-mcp.internal.svc:8080",
+    "description": "Human Resources MCP server — employee directory, org chart, leave management",
+    "status": "online",
+    "roles": [
+      "admin",
+      "developer"
+    ],
+    "tools": [
+      {
+        "name": "search_employee",
+        "description": "Search employees by name, department, or email",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Search keyword"
+            },
+            "department": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      },
+      {
+        "name": "get_employee_detail",
+        "description": "Get detailed employee info by ID",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "employee_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "employee_id"
+          ]
+        }
+      },
+      {
+        "name": "list_departments",
+        "description": "List all departments and hierarchy"
+      }
+    ],
+    "headers": {},
+    "created_at": "2026-05-01T10:00:00Z",
+    "last_probed": "2026-05-22T09:30:00Z"
+  },
+  {
+    "name": "wiki-service",
+    "url": "http://wiki-mcp.internal.svc:8080",
+    "description": "Knowledge Base MCP server — Confluence search, read, write",
+    "status": "online",
+    "roles": [
+      "admin",
+      "developer"
+    ],
+    "tools": [
+      {
+        "name": "search_articles",
+        "description": "Search KB articles by keyword",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string"
+            },
+            "space": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      },
+      {
+        "name": "get_article",
+        "description": "Get full article by ID",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "article_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "article_id"
+          ]
+        }
+      },
+      {
+        "name": "create_article",
+        "description": "Create a new KB article",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            },
+            "space": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "content"
+          ]
+        }
+      }
+    ],
+    "headers": {},
+    "created_at": "2026-05-01T10:00:00Z",
+    "last_probed": "2026-05-22T09:30:00Z"
+  },
+  {
+    "name": "devops-service",
+    "url": "http://devops-mcp.internal.svc:8080",
+    "description": "CI/CD MCP server — Jenkins/GitLab CI pipeline control",
+    "status": "online",
+    "roles": [
+      "admin",
+      "developer"
+    ],
+    "tools": [
+      {
+        "name": "trigger_build",
+        "description": "Trigger a new pipeline build",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "variables": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "project"
+          ]
+        }
+      },
+      {
+        "name": "get_build_status",
+        "description": "Get build status by ID",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "build_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "build_id"
+          ]
+        }
+      },
+      {
+        "name": "list_recent_builds",
+        "description": "List recent builds for a project",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "project"
+          ]
+        }
+      }
+    ],
+    "headers": {},
+    "created_at": "2026-05-05T14:00:00Z",
+    "last_probed": "2026-05-22T09:30:00Z"
+  },
+  {
+    "name": "ops-monitor",
+    "url": "http://monitor-mcp.internal.svc:8080",
+    "description": "Monitoring MCP server — Grafana/Prometheus queries and alert management",
+    "status": "online",
+    "roles": [
+      "admin"
+    ],
+    "tools": [
+      {
+        "name": "get_service_health",
+        "description": "Get health status of a service",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "service": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "service"
+          ]
+        }
+      },
+      {
+        "name": "query_metrics",
+        "description": "Query time-series metrics (PromQL)",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "end": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      },
+      {
+        "name": "list_alerts",
+        "description": "List active or recent alerts",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "severity": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "name": "acknowledge_alert",
+        "description": "Acknowledge an active alert",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "alert_id": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "alert_id"
+          ]
+        }
+      }
+    ],
+    "headers": {},
+    "created_at": "2026-05-10T08:00:00Z",
+    "last_probed": "2026-05-22T09:30:00Z"
+  },
+  {
+    "name": "data-analytics",
+    "url": "http://data-mcp.internal.svc:8080",
+    "description": "Data Analytics MCP server — read-only SQL queries and report generation",
+    "status": "offline",
+    "roles": [
+      "admin"
+    ],
+    "tools": [
+      {
+        "name": "run_sql_query",
+        "description": "Execute a read-only SQL query",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "database": {
+              "type": "string"
+            },
+            "sql": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "database",
+            "sql"
+          ]
+        }
+      },
+      {
+        "name": "get_table_schema",
+        "description": "Get table schema and column info",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "database": {
+              "type": "string"
+            },
+            "table": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "database",
+            "table"
+          ]
+        }
+      },
+      {
+        "name": "export_report",
+        "description": "Generate and export a data report",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query_name": {
+              "type": "string"
+            },
+            "format": {
+              "type": "string"
+            },
+            "filters": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "query_name"
+          ]
+        }
+      }
+    ],
+    "headers": {},
+    "created_at": "2026-05-15T11:00:00Z",
+    "last_probed": "2026-05-21T18:00:00Z"
+  },
+  {
+    "name": "工单创建",
+    "url": "https://wh-sentry.twyfordtile.com/mcp/wom",
+    "description": "工单创建 MCP",
+    "status": "offline",
+    "roles": [
+      "admin",
+      "developer"
+    ],
+    "tools": [],
+    "headers": {},
+    "created_at": "2026-05-22T03:33:01.688Z",
+    "last_probed": "2026-05-22T03:34:14.673Z"
+  }
+]

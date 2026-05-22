@@ -18,4 +18,12 @@ export default async function statsRoutes(fastify) {
       return tokenStats.getUserStats(request.params.userId);
     },
   });
+
+  // GET /api/stats/tokens/all — admin view of all users, sorted by consumption
+  fastify.get('/api/stats/tokens/all', {
+    preHandler: [fastify.authenticate],
+    handler: async (request) => {
+      return tokenStats.getAllUserStats();
+    },
+  });
 }
