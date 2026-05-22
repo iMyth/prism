@@ -27,6 +27,7 @@ export const getMcpServers = () => api.get('/mcp/servers');
 export const getMcpServer = (name) => api.get(`/mcp/servers/${name}`);
 export const getMcpTools = () => api.get('/mcp/tools');
 export const registerMcpServer = (data) => api.post('/admin/mcp/servers', data);
+export const updateMcpServer = (name, data) => api.put(`/admin/mcp/servers/${name}`, data);
 export const probeMcpServer = (name) => api.post(`/admin/mcp/servers/${name}/probe`);
 export const deleteMcpServer = (name) => api.delete(`/admin/mcp/servers/${name}`);
 export const callMcpTool = (data) => api.post('/mcp/call', data);

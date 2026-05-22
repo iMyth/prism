@@ -16,16 +16,16 @@
             <rect width="48" height="48" rx="14" fill="url(#loginGrad)" />
             <path d="M14 24L21 31L34 17" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <h1 class="login-title">AI Gateway</h1>
-          <p class="login-subtitle">Enterprise AI Administration Console</p>
+          <h1 class="login-title">{{ $t('login.title') }}</h1>
+          <p class="login-subtitle">{{ $t('login.subtitle') }}</p>
         </div>
 
         <!-- Form -->
         <n-form @submit.prevent="handleLogin" class="login-form">
-          <n-form-item label="Username">
+          <n-form-item :label="$t('login.username')">
             <n-input
               v-model:value="form.username"
-              placeholder="Enter your username"
+              :placeholder="$t('login.usernamePlaceholder')"
               size="large"
               :input-props="{ autocomplete: 'username' }"
             >
@@ -35,12 +35,12 @@
             </n-input>
           </n-form-item>
 
-          <n-form-item label="Password">
+          <n-form-item :label="$t('login.password')">
             <n-input
               v-model:value="form.password"
               type="password"
               show-password-on="click"
-              placeholder="Enter your password"
+              :placeholder="$t('login.passwordPlaceholder')"
               size="large"
               :input-props="{ autocomplete: 'current-password' }"
             >
@@ -58,14 +58,14 @@
             :loading="submitting"
             class="login-btn"
           >
-            Sign In
+            {{ $t('login.signIn') }}
           </n-button>
         </n-form>
 
         <!-- Footer -->
         <div class="login-footer">
           <span class="footer-dot" />
-          <span>Secured by AI Gateway</span>
+          <span>{{ $t('login.secured') }}</span>
         </div>
       </div>
     </div>
@@ -75,19 +75,21 @@
 <script setup>
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { NForm, NFormItem, NInput, NButton, NIcon, useMessage } from 'naive-ui';
 import { PersonOutline, LockClosedOutline } from '@vicons/ionicons5';
 import axios from 'axios';
 import AnimatedBackground from '../components/ui/AnimatedBackground.vue';
 
 const router = useRouter();
+const { t } = useI18n();
 const message = useMessage();
 const submitting = ref(false);
 const form = ref({ username: '', password: '' });
 
 async function handleLogin() {
   if (!form.value.username || !form.value.password) {
-    message.warning('Please enter username and password');
+    message.warning(t('login.enterCredentials'));
     return;
   }
 
@@ -95,7 +97,7 @@ async function handleLogin() {
   try {
     const { data } = await axios.post('/api/auth/login', form.value);
     localStorage.setItem('api_key', data.apiKey);
-    message.success('Welcome back!');
+    message.success(t('login.welcomeBack'));
     router.push('/overview');
   } catch (e) {
     message.error(e.response?.data?.error || 'Login failed');

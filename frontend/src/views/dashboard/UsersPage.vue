@@ -3,16 +3,16 @@
     <!-- Page Header -->
     <div class="page-header card-enter">
       <div>
-        <h2 class="page-heading">User Token Usage</h2>
+        <h2 class="page-heading">{{ $t('users.title') }}</h2>
         <p class="page-desc">
-          Per-user consumption leaderboard —
-          <span class="highlight">{{ globalTotal.toLocaleString() }}</span> tokens across
-          <span class="highlight">{{ totalUsers }}</span> users
+          {{ $t('users.desc') }}
+          <span class="highlight">{{ globalTotal.toLocaleString() }}</span> {{ $t('users.tokensAcross') }}
+          <span class="highlight">{{ totalUsers }}</span> {{ $t('users.usersCount') }}
         </p>
       </div>
       <n-button ghost size="small" @click="fetchAllUserStats" :loading="loading">
         <template #icon><n-icon :component="RefreshOutline" /></template>
-        Refresh
+        {{ $t('common.refresh') }}
       </n-button>
     </div>
 
@@ -30,7 +30,7 @@
           <AnimatedCounter :value="user.total" :color="podiumColors[idx]" :duration="1500" />
         </div>
         <div class="podium-share">
-          {{ getSharePct(user.total) }}% of total
+          {{ getSharePct(user.total) }}% {{ $t('users.ofTotal') }}
         </div>
         <div class="podium-bar">
           <div class="podium-bar-fill" :style="{ width: getSharePct(user.total) + '%', background: podiumColors[idx] }" />
@@ -42,7 +42,7 @@
     <GlassCard class="card-enter" style="animation-delay: 160ms" padding="0">
       <template #header>
         <div style="padding: 20px 24px 0;">
-          <h3 class="section-title">All Users</h3>
+          <h3 class="section-title">{{ $t('users.allUsers') }}</h3>
         </div>
       </template>
       <n-data-table
@@ -58,6 +58,7 @@
 
 <script setup>
 import { ref, computed, onMounted, h } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { NIcon, NDataTable, NButton, NProgress, useMessage } from 'naive-ui';
 import { RefreshOutline } from '@vicons/ionicons5';
 import { getAllTokenStats } from '../../api/index.js';
@@ -65,6 +66,7 @@ import GlassCard from '../../components/ui/GlassCard.vue';
 import AnimatedCounter from '../../components/ui/AnimatedCounter.vue';
 import RankBadge from '../../components/ui/RankBadge.vue';
 
+const { t } = useI18n();
 const message = useMessage();
 const loading = ref(true);
 const userStats = ref([]);
@@ -88,13 +90,13 @@ function getSharePct(total) {
 
 const userColumns = [
   {
-    title: 'Rank', key: 'rank', width: 80,
+    title: t('users.rank'), key: 'rank', width: 80,
     render(row, index) {
       return h(RankBadge, { rank: index + 1 });
     },
   },
   {
-    title: 'User', key: 'userId',
+    title: t('users.user'), key: 'userId',
     render(row) {
       return h('div', { style: 'display: flex; align-items: center; gap: 10px;' }, [
         h('div', {
@@ -105,19 +107,19 @@ const userColumns = [
     },
   },
   {
-    title: 'Prompt', key: 'prompt', width: 120,
+    title: t('users.prompt'), key: 'prompt', width: 120,
     render(row) {
       return h('span', { style: 'color: #818cf8; font-variant-numeric: tabular-nums;' }, row.prompt?.toLocaleString() || '0');
     },
   },
   {
-    title: 'Completion', key: 'completion', width: 120,
+    title: t('users.completion'), key: 'completion', width: 120,
     render(row) {
       return h('span', { style: 'color: #a78bfa; font-variant-numeric: tabular-nums;' }, row.completion?.toLocaleString() || '0');
     },
   },
   {
-    title: 'Total', key: 'total', width: 200,
+    title: t('users.total'), key: 'total', width: 200,
     render(row) {
       const pct = globalTotal.value > 0 ? ((row.total / globalTotal.value) * 100) : 0;
       return h(NProgress, {
@@ -132,7 +134,7 @@ const userColumns = [
     },
   },
   {
-    title: 'Share', key: 'share', width: 80,
+    title: t('users.share'), key: 'share', width: 80,
     render(row) {
       const pct = getSharePct(row.total);
       return h('span', { style: 'color: var(--text-secondary); font-weight: 500; font-variant-numeric: tabular-nums;' }, pct + '%');

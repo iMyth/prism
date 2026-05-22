@@ -1,12 +1,12 @@
 <template>
   <header class="app-header">
     <div class="header-left">
-      <h1 class="page-title">{{ pageTitle }}</h1>
+      <h1 class="page-title">{{ $t(pageTitle) }}</h1>
     </div>
     <div class="header-right">
       <div class="header-badge glass-pill">
         <span class="status-dot status-dot--online" />
-        <span>System Online</span>
+        <span>{{ $t('header.systemOnline') }}</span>
       </div>
       <n-dropdown :options="userMenuOptions" trigger="click" @select="handleMenuSelect">
         <button class="user-btn">
@@ -22,29 +22,26 @@
 <script setup>
 import { computed, h } from 'vue';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { NIcon, NDropdown } from 'naive-ui';
 import { ChevronDownOutline, LogOutOutline } from '@vicons/ionicons5';
 import { useAuth } from '../../composables/useAuth.js';
 
 const route = useRoute();
+const { t } = useI18n();
 const { logout } = useAuth();
 
 const pageTitle = computed(() => {
-  return route.meta?.title || 'Dashboard';
+  return route.meta?.title || 'nav.dashboard';
 });
 
 const userMenuOptions = [
   {
-    label: 'Logout',
+    label: t('header.logout'),
     key: 'logout',
     icon: () => h(NIcon, null, { default: () => h(LogOutOutline) }),
   },
 ];
-
-const router = computed(() => {
-  // We need the router instance; import it dynamically
-  return null;
-});
 
 function handleMenuSelect(key) {
   if (key === 'logout') {

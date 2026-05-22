@@ -17,7 +17,19 @@
       "Bash(find /Users -type f \\\\\\( -name \"*.vue\" -o -name \"main.js\" -o -name \"package.json\" \\\\\\) 2>/dev/null | grep -v node_modules | grep -v .Trash | head -50)",
       "Read(//Users/**)",
       "Bash(mkdir -p /Users/mythchow/.claude/plans)",
-      "Bash(npm run *)"
+      "Bash(npm run *)",
+      "Bash(pnpm run *)",
+      "Bash(kill 55516)",
+      "Bash(node src/server.js)",
+      "Bash(curl -s -X POST http://localhost:3000/chat/test/chat -H \"Content-Type: application/json\" -d '{}')",
+      "Bash(curl -s -X POST http://localhost:3000/test/chat -H \"Content-Type: application/json\" -d '{}')",
+      "Bash(redis-cli HGETALL \"token:stats:anonymous:daily:2026-05-22\")",
+      "Bash(redis-cli PING)",
+      "Bash(python3 -m json.tool)",
+      "Bash(redis-cli HGETALL \"token:stats:test-user:daily:2026-05-22\")",
+      "Bash(redis-cli GET \"api_key:sk_ceab9987c42464e11fc5e8f4b2fda24610e845359c70c46a\")",
+      "Bash(redis-cli HGETALL \"token:stats:admin:daily:2026-05-22\")",
+      "Bash(kill 56592)"
     ],
     "additionalDirectories": [
       "/Users/mythchow/.claude/plans"

@@ -9,7 +9,9 @@
       <Transition name="fade-text">
         <span v-if="!collapsed" class="item-label">{{ item.label }}</span>
       </Transition>
-      <div v-if="isActive" class="active-indicator" />
+      <Transition name="active-indicator">
+        <div v-if="isActive" class="active-indicator" />
+      </Transition>
     </button>
   </router-link>
 </template>
@@ -24,6 +26,7 @@ import {
   ServerOutline,
   CubeOutline,
   ShieldCheckmarkOutline,
+  ChatbubbleOutline,
 } from '@vicons/ionicons5';
 
 const iconMap = {
@@ -32,6 +35,7 @@ const iconMap = {
   ServerOutline,
   CubeOutline,
   ShieldCheckmarkOutline,
+  ChatbubbleOutline,
 };
 
 const props = defineProps({
@@ -109,14 +113,19 @@ const iconComponent = computed(() => {
 .active-indicator {
   position: absolute;
   left: 0;
-  top: 50%;
-  transform: translateY(-50%);
   width: 3px;
   height: 20px;
   border-radius: 0 3px 3px 0;
   background: var(--gradient-primary);
   box-shadow: 0 0 8px rgba(99, 102, 241, 0.4);
+}
+
+/* Active indicator transition */
+.active-indicator-enter-active {
   animation: slide-in-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.active-indicator-leave-active {
+  animation: slide-in-left 0.2s cubic-bezier(0.16, 1, 0.3, 1) reverse;
 }
 
 /* Fade text transition */

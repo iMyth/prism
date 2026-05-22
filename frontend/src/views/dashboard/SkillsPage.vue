@@ -3,21 +3,21 @@
     <!-- Page Header -->
     <div class="page-header card-enter">
       <div>
-        <h2 class="page-heading">Skills Management</h2>
-        <p class="page-desc">Filesystem-based skills — YAML/JSON synced from local or GitLab</p>
+        <h2 class="page-heading">{{ $t('skills.title') }}</h2>
+        <p class="page-desc">{{ $t('skills.desc') }}</p>
       </div>
       <n-space>
         <n-button ghost size="small" @click="handleGitLabSync" :loading="syncing">
           <template #icon><n-icon :component="SyncOutline" /></template>
-          Sync GitLab
+          {{ $t('skills.syncGitLab') }}
         </n-button>
         <n-button ghost size="small" @click="handleReload" :loading="skillsLoading">
           <template #icon><n-icon :component="RefreshOutline" /></template>
-          Reload
+          {{ $t('skills.reload') }}
         </n-button>
         <n-button type="primary" size="small" @click="showSkillModal = true">
           <template #icon><n-icon :component="AddOutline" /></template>
-          Create Skill
+          {{ $t('skills.createSkill') }}
         </n-button>
       </n-space>
     </div>
@@ -60,7 +60,7 @@
         <div class="skill-meta">
           <span class="meta-item">
             <n-icon :size="14" :component="ExtensionPuzzleOutline" />
-            {{ (skill.tools ?? []).length }} tools
+            {{ $t('skills.toolsCount', { n: (skill.tools ?? []).length }) }}
           </span>
           <span v-if="skill.tags?.length" class="meta-item">
             {{ skill.tags.join(', ') }}
@@ -73,59 +73,59 @@
     <GlassCard v-if="skillsLoading" class="card-enter" padding="48px">
       <div class="empty-state">
         <n-spin size="medium" />
-        <p>Loading skills...</p>
+        <p>{{ $t('skills.loading') }}</p>
       </div>
     </GlassCard>
 
     <GlassCard v-if="!skillsLoading && !skills.length" class="card-enter" padding="48px">
       <div class="empty-state">
         <n-icon :size="48" color="#64748b" :component="CubeOutline" />
-        <p>No skills loaded yet</p>
-        <n-button type="primary" size="small" @click="showSkillModal = true">Create your first skill</n-button>
+        <p>{{ $t('skills.empty') }}</p>
+        <n-button type="primary" size="small" @click="showSkillModal = true">{{ $t('skills.createFirst') }}</n-button>
       </div>
     </GlassCard>
 
     <!-- Create Skill Modal -->
-    <n-modal v-model:show="showSkillModal" preset="dialog" title="Create Skill" :style="{ maxWidth: '480px' }">
+    <n-modal v-model:show="showSkillModal" preset="dialog" :title="$t('skills.createTitle')" :style="{ maxWidth: '480px' }">
       <n-form :model="skillForm" label-placement="left" label-width="80">
-        <n-form-item label="Name">
-          <n-input v-model:value="skillForm.name" placeholder="skill-name" />
+        <n-form-item :label="$t('common.name')">
+          <n-input v-model:value="skillForm.name" :placeholder="$t('skills.namePlaceholder')" />
         </n-form-item>
-        <n-form-item label="Status">
+        <n-form-item :label="$t('common.status')">
           <n-select v-model:value="skillForm.status" :options="statusOptions" />
         </n-form-item>
-        <n-form-item label="Category">
-          <n-input v-model:value="skillForm.category" placeholder="hr / docs / devops" />
+        <n-form-item :label="$t('common.category')">
+          <n-input v-model:value="skillForm.category" :placeholder="$t('skills.categoryPlaceholder')" />
         </n-form-item>
-        <n-form-item label="Roles">
+        <n-form-item :label="$t('common.roles')">
           <n-select v-model:value="skillForm.roles" multiple :options="roleOptions" />
         </n-form-item>
       </n-form>
       <template #action>
         <n-space>
-          <n-button @click="showSkillModal = false">Cancel</n-button>
-          <n-button type="primary" @click="handleCreateSkill" :loading="skillSubmitting">Create</n-button>
+          <n-button @click="showSkillModal = false">{{ $t('common.cancel') }}</n-button>
+          <n-button type="primary" @click="handleCreateSkill" :loading="skillSubmitting">{{ $t('common.create') }}</n-button>
         </n-space>
       </template>
     </n-modal>
 
     <!-- GitLab Sync Modal -->
-    <n-modal v-model:show="showGitLabModal" preset="dialog" title="Sync from GitLab" :style="{ maxWidth: '480px' }">
+    <n-modal v-model:show="showGitLabModal" preset="dialog" :title="$t('skills.syncFromGitLab')" :style="{ maxWidth: '480px' }">
       <n-form :model="gitlabForm" label-placement="left" label-width="80">
-        <n-form-item label="Project">
-          <n-input v-model:value="gitlabForm.project" placeholder="skills/internal-mcp" />
+        <n-form-item :label="$t('common.project')">
+          <n-input v-model:value="gitlabForm.project" :placeholder="$t('skills.projectPlaceholder')" />
         </n-form-item>
-        <n-form-item label="Branch">
-          <n-input v-model:value="gitlabForm.branch" placeholder="main" />
+        <n-form-item :label="$t('common.branch')">
+          <n-input v-model:value="gitlabForm.branch" :placeholder="$t('skills.branchPlaceholder')" />
         </n-form-item>
-        <n-form-item label="Token">
-          <n-input v-model:value="gitlabForm.token" type="password" placeholder="GitLab private token" />
+        <n-form-item :label="$t('common.token')">
+          <n-input v-model:value="gitlabForm.token" type="password" :placeholder="$t('skills.tokenPlaceholder')" />
         </n-form-item>
       </n-form>
       <template #action>
         <n-space>
-          <n-button @click="showGitLabModal = false">Cancel</n-button>
-          <n-button type="primary" @click="handleConfirmGitLabSync" :loading="syncing">Sync</n-button>
+          <n-button @click="showGitLabModal = false">{{ $t('common.cancel') }}</n-button>
+          <n-button type="primary" @click="handleConfirmGitLabSync" :loading="syncing">{{ $t('skills.sync') }}</n-button>
         </n-space>
       </template>
     </n-modal>
@@ -134,6 +134,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   NIcon, NButton, NSpace, NModal, NForm, NFormItem, NInput, NSelect, NSpin, useMessage,
 } from 'naive-ui';
@@ -154,6 +155,7 @@ import {
 } from '../../api/index.js';
 import GlassCard from '../../components/ui/GlassCard.vue';
 
+const { t } = useI18n();
 const message = useMessage();
 const skills = ref([]);
 const skillsLoading = ref(true);
@@ -209,7 +211,7 @@ async function handleCreateSkill() {
   skillSubmitting.value = true;
   try {
     await createSkill(skillForm.value);
-    message.success('Skill created');
+    message.success(t('skills.skillCreated'));
     showSkillModal.value = false;
     skillForm.value = { name: '', status: 'online', category: '', roles: ['developer'] };
     await fetchSkills();
@@ -223,7 +225,7 @@ async function handleCreateSkill() {
 async function handleDeleteSkill(name) {
   try {
     await deleteSkill(name);
-    message.success('Skill deleted');
+    message.success(t('skills.skillDeleted'));
     await fetchSkills();
   } catch {
     message.error('Delete failed');
@@ -233,7 +235,7 @@ async function handleDeleteSkill(name) {
 async function handleReload() {
   try {
     await reloadSkills();
-    message.success('Skills reloaded from filesystem');
+    message.success(t('skills.skillsReloaded'));
     await fetchSkills();
   } catch {
     message.error('Reload failed');

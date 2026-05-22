@@ -3,17 +3,17 @@
     <!-- Page Header -->
     <div class="page-header card-enter">
       <div>
-        <h2 class="page-heading">MCP Server Registry</h2>
-        <p class="page-desc">ESB-style transparent proxy — route tool calls to internal MCP services</p>
+        <h2 class="page-heading">{{ $t('mcp.title') }}</h2>
+        <p class="page-desc">{{ $t('mcp.desc') }}</p>
       </div>
       <n-space>
         <n-button ghost size="small" @click="handleSyncAllMcp" :loading="probingAll">
           <template #icon><n-icon :component="PulseOutline" /></template>
-          Probe All
+          {{ $t('mcp.probeAll') }}
         </n-button>
-        <n-button type="primary" size="small" @click="showMcpModal = true">
+        <n-button type="primary" size="small" @click="handleCreateMcp">
           <template #icon><n-icon :component="AddOutline" /></template>
-          Register Server
+          {{ $t('mcp.registerServer') }}
         </n-button>
       </n-space>
     </div>
@@ -47,12 +47,12 @@
 
         <div class="server-meta">
           <div class="meta-item">
-            <span class="meta-label">Tools</span>
+            <span class="meta-label">{{ $t('mcp.tools') }}</span>
             <span class="meta-value">{{ (server.tools ?? []).length }}</span>
           </div>
           <div class="meta-item">
-            <span class="meta-label">Last Probed</span>
-            <span class="meta-value">{{ server.last_probed ? formatTime(server.last_probed) : 'Never' }}</span>
+            <span class="meta-label">{{ $t('mcp.lastProbed') }}</span>
+            <span class="meta-value">{{ server.last_probed ? formatTime(server.last_probed) : $t('mcp.never') }}</span>
           </div>
         </div>
 
@@ -62,10 +62,14 @@
 
         <div class="server-actions">
           <n-button size="small" ghost @click="handleProbe(server.name)" :loading="probing === server.name">
-            Probe
+            {{ $t('mcp.probe') }}
+          </n-button>
+          <n-button size="small" ghost @click="handleEditMcp(server)">
+            <template #icon><n-icon :component="CreateOutline" /></template>
+            {{ $t('mcp.edit') }}
           </n-button>
           <n-button size="small" ghost type="error" @click="handleDeleteMcp(server.name)">
-            Delete
+            {{ $t('mcp.delete') }}
           </n-button>
         </div>
       </GlassCard>
@@ -75,38 +79,40 @@
     <GlassCard v-if="mcpLoading" class="card-enter" padding="48px">
       <div class="empty-state">
         <n-spin size="medium" />
-        <p>Loading MCP servers...</p>
+        <p>{{ $t('mcp.loading') }}</p>
       </div>
     </GlassCard>
 
     <GlassCard v-if="!mcpLoading && !mcpServers.length" class="card-enter" padding="48px">
       <div class="empty-state">
         <n-icon :size="48" color="#64748b" :component="ServerOutline" />
-        <p>No MCP servers registered yet</p>
-        <n-button type="primary" size="small" @click="showMcpModal = true">Register your first server</n-button>
+        <p>{{ $t('mcp.empty') }}</p>
+        <n-button type="primary" size="small" @click="handleCreateMcp">{{ $t('mcp.registerFirst') }}</n-button>
       </div>
     </GlassCard>
 
-    <!-- Register Modal -->
-    <n-modal v-model:show="showMcpModal" preset="dialog" title="Register MCP Server" :style="{ maxWidth: '480px' }">
+    <!-- Register/Edit Modal -->
+    <n-modal v-model:show="showMcpModal" preset="dialog" :title="editingServer ? $t('mcp.editServer') : $t('mcp.registerNew')" :style="{ maxWidth: '480px' }">
       <n-form :model="mcpForm" label-placement="left" label-width="80">
-        <n-form-item label="Name">
-          <n-input v-model:value="mcpForm.name" placeholder="hr-service" />
+        <n-form-item :label="$t('common.name')">
+          <n-input v-model:value="mcpForm.name" :placeholder="$t('mcp.namePlaceholder')" :disabled="!!editingServer" />
         </n-form-item>
-        <n-form-item label="URL">
-          <n-input v-model:value="mcpForm.url" placeholder="http://hr-mcp.internal.svc:8080" />
+        <n-form-item :label="$t('common.url')">
+          <n-input v-model:value="mcpForm.url" :placeholder="$t('mcp.urlPlaceholder')" />
         </n-form-item>
-        <n-form-item label="Desc">
-          <n-input v-model:value="mcpForm.description" type="textarea" placeholder="Service description" />
+        <n-form-item :label="$t('common.desc')">
+          <n-input v-model:value="mcpForm.description" type="textarea" :placeholder="$t('mcp.descPlaceholder')" />
         </n-form-item>
-        <n-form-item label="Roles">
+        <n-form-item :label="$t('common.roles')">
           <n-select v-model:value="mcpForm.roles" multiple :options="roleOptions" />
         </n-form-item>
       </n-form>
       <template #action>
         <n-space>
-          <n-button @click="showMcpModal = false">Cancel</n-button>
-          <n-button type="primary" @click="handleRegisterMcp" :loading="mcpSubmitting">Register</n-button>
+          <n-button @click="closeMcpModal">{{ $t('common.cancel') }}</n-button>
+          <n-button type="primary" @click="handleSubmitMcp" :loading="mcpSubmitting">
+            {{ editingServer ? $t('common.update') : $t('mcp.registerServer') }}
+          </n-button>
         </n-space>
       </template>
     </n-modal>
@@ -115,6 +121,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   NIcon, NButton, NSpace, NModal, NForm, NFormItem, NInput, NSelect, NSpin, useMessage,
 } from 'naive-ui';
@@ -122,12 +129,14 @@ import {
   ServerOutline,
   PulseOutline,
   AddOutline,
+  CreateOutline,
 } from '@vicons/ionicons5';
 import {
-  getMcpServers, registerMcpServer, probeMcpServer, deleteMcpServer,
+  getMcpServers, registerMcpServer, updateMcpServer, probeMcpServer, deleteMcpServer,
 } from '../../api/index.js';
 import GlassCard from '../../components/ui/GlassCard.vue';
 
+const { t } = useI18n();
 const message = useMessage();
 const mcpServers = ref([]);
 const mcpLoading = ref(true);
@@ -135,6 +144,7 @@ const showMcpModal = ref(false);
 const probingAll = ref(false);
 const probing = ref(null);
 const mcpSubmitting = ref(false);
+const editingServer = ref(null);
 const mcpForm = ref({ name: '', url: '', description: '', roles: ['admin', 'developer'] });
 
 const roleOptions = [
@@ -147,10 +157,10 @@ function formatTime(ts) {
   const now = new Date();
   const diffMs = now - d;
   const diffMin = Math.floor(diffMs / 60000);
-  if (diffMin < 1) return 'Just now';
-  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffMin < 1) return t('mcp.justNow');
+  if (diffMin < 60) return t('mcp.minutesAgo', { n: diffMin });
   const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
+  if (diffHr < 24) return t('mcp.hoursAgo', { n: diffHr });
   return d.toLocaleDateString();
 }
 
@@ -166,16 +176,45 @@ async function fetchMcpServers() {
   }
 }
 
-async function handleRegisterMcp() {
+function handleCreateMcp() {
+  closeMcpModal();
+  showMcpModal.value = true;
+}
+
+function handleEditMcp(server) {
+  editingServer.value = server;
+  mcpForm.value = {
+    name: server.name,
+    url: server.url,
+    description: server.description || '',
+    roles: server.roles || ['admin', 'developer'],
+  };
+  showMcpModal.value = true;
+}
+
+function closeMcpModal() {
+  showMcpModal.value = false;
+  editingServer.value = null;
+  mcpForm.value = { name: '', url: '', description: '', roles: ['admin', 'developer'] };
+}
+
+async function handleSubmitMcp() {
   mcpSubmitting.value = true;
   try {
-    await registerMcpServer(mcpForm.value);
-    message.success('MCP server registered');
-    showMcpModal.value = false;
-    mcpForm.value = { name: '', url: '', description: '', roles: ['admin', 'developer'] };
+    if (editingServer.value) {
+      // Update mode
+      const { name, ...updateData } = mcpForm.value;
+      await updateMcpServer(editingServer.value.name, updateData);
+      message.success(t('mcp.serverUpdated'));
+    } else {
+      // Create mode
+      await registerMcpServer(mcpForm.value);
+      message.success(t('mcp.serverRegistered'));
+    }
+    closeMcpModal();
     await fetchMcpServers();
   } catch {
-    message.error('Registration failed');
+    message.error(editingServer.value ? 'Update failed' : 'Registration failed');
   } finally {
     mcpSubmitting.value = false;
   }
@@ -199,7 +238,7 @@ async function handleSyncAllMcp() {
   try {
     const promises = mcpServers.value.map((s) => probeMcpServer(s.name).catch(() => {}));
     await Promise.all(promises);
-    message.success('All servers probed');
+    message.success(t('mcp.allServersProbed'));
     await fetchMcpServers();
   } finally {
     probingAll.value = false;
@@ -209,7 +248,7 @@ async function handleSyncAllMcp() {
 async function handleDeleteMcp(name) {
   try {
     await deleteMcpServer(name);
-    message.success('Server removed');
+    message.success(t('mcp.serverRemoved'));
     await fetchMcpServers();
   } catch {
     message.error('Delete failed');

@@ -8,6 +8,43 @@ export default async function chatRoutes(fastify) {
   const upstream = process.env.MODEL_UPSTREAM || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
   const upstreamKey = process.env.MODEL_API_KEY;
 
+  // TODO: 临时测试接口，上线前删除
+  fastify.post('/test/chat', {
+    handler: async (request, reply) => {
+      if (!upstreamKey) {
+        return reply.code(500).send({ error: 'MODEL_API_KEY not configured' });
+      }
+
+      const body = request.body ?? {};
+      const payload = {
+        model: body.model ?? 'qwen-turbo',
+        messages: body.messages ?? [{ role: 'user', content: 'hello, say hi in one word' }],
+        ...body,
+      };
+
+      try {
+        const upstreamRes = await fetch(`${upstream}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${upstreamKey}`,
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await upstreamRes.json();
+        if (data?.usage) {
+          tokenStats.record('admin', payload.model, data.usage.prompt_tokens, data.usage.completion_tokens)
+            .catch((err) => fastify.log.error('Test token stats error:', err));
+        }
+        return reply.code(upstreamRes.status).send(data);
+      } catch (err) {
+        fastify.log.error('Test proxy error:', err);
+        return reply.code(502).send({ error: 'Upstream model unavailable', detail: err.message });
+      }
+    },
+  });
+
   fastify.post('/v1/chat/completions', {
     preHandler: [fastify.authenticate, dlp.check.bind(dlp)],
     handler: async (request, reply) => {

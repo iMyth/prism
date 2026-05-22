@@ -3,8 +3,8 @@
     <!-- Page Header -->
     <div class="page-header card-enter">
       <div>
-        <h2 class="page-heading">DLP Content Review</h2>
-        <p class="page-desc">Local model-powered data loss prevention — sensitive content detection and blocking</p>
+        <h2 class="page-heading">{{ $t('dlp.title') }}</h2>
+        <p class="page-desc">{{ $t('dlp.desc') }}</p>
       </div>
     </div>
 
@@ -15,20 +15,18 @@
           <n-icon :size="32" :component="ShieldCheckmarkOutline" color="#22d3ee" />
         </div>
         <div class="info-text">
-          <h3>Built-in DLP Engine</h3>
+          <h3>{{ $t('dlp.builtInEngine') }}</h3>
           <p>
-            Every request passing through the AI Gateway is scanned by a local small language model
-            for potential data leaks. If sensitive content is detected (PII, credentials, internal data),
-            the request is intercepted before reaching the upstream LLM.
+            {{ $t('dlp.engineDesc') }}
           </p>
           <div class="info-badges">
             <span class="glass-pill">
               <span class="status-dot status-dot--online" style="width: 6px; height: 6px;" />
-              Active Protection
+              {{ $t('dlp.activeProtection') }}
             </span>
             <span class="glass-pill">
               <n-icon :size="12" :component="WarningOutline" />
-              Adds latency to requests
+              {{ $t('dlp.addsLatency') }}
             </span>
           </div>
         </div>
@@ -41,24 +39,24 @@
         <div class="feature-icon" style="background: rgba(244, 63, 94, 0.12);">
           <n-icon :size="24" :component="EyeOffOutline" color="#f43f5e" />
         </div>
-        <h4>PII Detection</h4>
-        <p>Detects names, phone numbers, ID cards, email addresses and other personally identifiable information</p>
+        <h4>{{ $t('dlp.piiDetection') }}</h4>
+        <p>{{ $t('dlp.piiDesc') }}</p>
       </GlassCard>
 
       <GlassCard class="card-enter feature-card" style="animation-delay: 240ms" variant="border" padding="24px">
         <div class="feature-icon" style="background: rgba(245, 158, 11, 0.12);">
           <n-icon :size="24" :component="KeyOutline" color="#f59e0b" />
         </div>
-        <h4>Credential Scan</h4>
-        <p>Identifies API keys, passwords, tokens, and other secrets before they reach external LLM providers</p>
+        <h4>{{ $t('dlp.credentialScan') }}</h4>
+        <p>{{ $t('dlp.credentialDesc') }}</p>
       </GlassCard>
 
       <GlassCard class="card-enter feature-card" style="animation-delay: 320ms" variant="border" padding="24px">
         <div class="feature-icon" style="background: rgba(99, 102, 241, 0.12);">
           <n-icon :size="24" :component="DocumentLockOutline" color="#6366f1" />
         </div>
-        <h4>Internal Data</h4>
-        <p>Blocks internal URLs, IP addresses, database connection strings, and proprietary business data</p>
+        <h4>{{ $t('dlp.internalData') }}</h4>
+        <p>{{ $t('dlp.internalDataDesc') }}</p>
       </GlassCard>
     </div>
 
@@ -67,22 +65,22 @@
       <div class="placeholder-stats">
         <div class="placeholder-item">
           <div class="placeholder-value">-</div>
-          <div class="placeholder-label">Requests Scanned Today</div>
+          <div class="placeholder-label">{{ $t('dlp.requestsScanned') }}</div>
         </div>
         <div class="placeholder-divider" />
         <div class="placeholder-item">
           <div class="placeholder-value">-</div>
-          <div class="placeholder-label">Blocked Requests</div>
+          <div class="placeholder-label">{{ $t('dlp.blockedRequests') }}</div>
         </div>
         <div class="placeholder-divider" />
         <div class="placeholder-item">
           <div class="placeholder-value">-</div>
-          <div class="placeholder-label">Avg Scan Latency</div>
+          <div class="placeholder-label">{{ $t('dlp.avgScanLatency') }}</div>
         </div>
         <div class="placeholder-divider" />
         <div class="placeholder-item">
           <div class="placeholder-value">-</div>
-          <div class="placeholder-label">False Positive Rate</div>
+          <div class="placeholder-label">{{ $t('dlp.falsePositiveRate') }}</div>
         </div>
       </div>
     </GlassCard>

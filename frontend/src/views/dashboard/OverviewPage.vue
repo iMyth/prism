@@ -3,12 +3,12 @@
     <!-- Page Header -->
     <div class="page-header card-enter">
       <div>
-        <h2 class="page-heading">Dashboard Overview</h2>
-        <p class="page-desc">Monitor your AI Gateway usage and performance metrics</p>
+        <h2 class="page-heading">{{ $t('overview.title') }}</h2>
+        <p class="page-desc">{{ $t('overview.desc') }}</p>
       </div>
       <n-button ghost size="small" @click="fetchTokenStats" :loading="loading">
         <template #icon><n-icon :component="RefreshOutline" /></template>
-        Refresh
+        {{ $t('common.refresh') }}
       </n-button>
     </div>
 
@@ -40,8 +40,8 @@
       <template #header>
         <div class="section-header" style="padding: 20px 24px 0;">
           <div>
-            <h3 class="section-title">Daily Token Usage</h3>
-            <p class="section-desc">Last 30 days breakdown</p>
+            <h3 class="section-title">{{ $t('overview.dailyTokenUsage') }}</h3>
+            <p class="section-desc">{{ $t('overview.last30Days') }}</p>
           </div>
         </div>
       </template>
@@ -63,7 +63,7 @@
           </div>
           <div>
             <div class="quick-stat-value">{{ totalUsers }}</div>
-            <div class="quick-stat-label">Active Users</div>
+            <div class="quick-stat-label">{{ $t('overview.activeUsers') }}</div>
           </div>
         </div>
       </GlassCard>
@@ -74,7 +74,7 @@
           </div>
           <div>
             <div class="quick-stat-value">{{ mcpCount }}</div>
-            <div class="quick-stat-label">MCP Servers</div>
+            <div class="quick-stat-label">{{ $t('overview.mcpServers') }}</div>
           </div>
         </div>
       </GlassCard>
@@ -85,7 +85,7 @@
           </div>
           <div>
             <div class="quick-stat-value">{{ skillCount }}</div>
-            <div class="quick-stat-label">Skills Loaded</div>
+            <div class="quick-stat-label">{{ $t('overview.skillsLoaded') }}</div>
           </div>
         </div>
       </GlassCard>
@@ -95,6 +95,7 @@
 
 <script setup>
 import { ref, computed, onMounted, h } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { NIcon, NDataTable, NButton, NTag, useMessage } from 'naive-ui';
 import {
   SendOutline,
@@ -104,12 +105,14 @@ import {
   PeopleOutline,
   ServerOutline,
   CubeOutline,
+  EarthOutline,
 } from '@vicons/ionicons5';
 import { getTokenStats, getAllTokenStats, getMcpServers, getSkills } from '../../api/index.js';
 import GlassCard from '../../components/ui/GlassCard.vue';
 import AnimatedCounter from '../../components/ui/AnimatedCounter.vue';
 import Sparkline from '../../components/ui/Sparkline.vue';
 
+const { t } = useI18n();
 const message = useMessage();
 const loading = ref(false);
 
@@ -129,7 +132,7 @@ const statCards = computed(() => {
 
   return [
     {
-      label: 'Prompt Tokens',
+      label: t('overview.promptTokens'),
       value: tokenStats.value.prompt,
       icon: SendOutline,
       color: '#6366f1',
@@ -138,7 +141,7 @@ const statCards = computed(() => {
       trend: null,
     },
     {
-      label: 'Completion Tokens',
+      label: t('overview.completionTokens'),
       value: tokenStats.value.completion,
       icon: ChatbubbleEllipsesOutline,
       color: '#8b5cf6',
@@ -147,7 +150,7 @@ const statCards = computed(() => {
       trend: null,
     },
     {
-      label: 'Total Tokens',
+      label: t('overview.totalTokens'),
       value: tokenStats.value.total,
       icon: StatsChartOutline,
       color: '#22d3ee',
@@ -155,31 +158,40 @@ const statCards = computed(() => {
       sparkData: totalData,
       trend: null,
     },
+    {
+      label: t('overview.globalTotal') || 'Global Total',
+      value: globalTotal.value,
+      icon: EarthOutline,
+      color: '#10b981',
+      gradient: 'linear-gradient(135deg, #10b981, #34d399)',
+      sparkData: [],
+      trend: null,
+    },
   ];
 });
 
 const dailyColumns = [
-  { title: 'Date', key: 'date', width: 140 },
+  { title: t('overview.date'), key: 'date', width: 140 },
   {
-    title: 'Prompt', key: 'prompt',
+    title: t('overview.prompt'), key: 'prompt',
     render(row) {
       return h('span', { style: 'color: #818cf8; font-weight: 500; font-variant-numeric: tabular-nums;' }, row.prompt?.toLocaleString() || '0');
     },
   },
   {
-    title: 'Completion', key: 'completion',
+    title: t('overview.completion'), key: 'completion',
     render(row) {
       return h('span', { style: 'color: #a78bfa; font-weight: 500; font-variant-numeric: tabular-nums;' }, row.completion?.toLocaleString() || '0');
     },
   },
   {
-    title: 'Total', key: 'total',
+    title: t('overview.total'), key: 'total',
     render(row) {
       return h('span', { style: 'color: #22d3ee; font-weight: 600; font-variant-numeric: tabular-nums;' }, row.total?.toLocaleString() || '0');
     },
   },
   {
-    title: 'Distribution', key: 'dist', width: 200,
+    title: t('overview.distribution'), key: 'dist', width: 200,
     render(row) {
       const total = row.total || 1;
       const promptPct = ((row.prompt || 0) / total * 100).toFixed(0);
@@ -218,6 +230,7 @@ async function fetchQuickStats() {
       getSkills().catch(() => ({ data: [] })),
     ]);
     totalUsers.value = userData.data.total_users || 0;
+    globalTotal.value = userData.data.global_total || 0;
     mcpCount.value = (mcpData.data || []).length;
     skillCount.value = (skillData.data || []).length;
   } catch {
@@ -261,7 +274,7 @@ onMounted(() => {
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
 

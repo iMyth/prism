@@ -17,7 +17,7 @@
       <Transition name="fade-text">
         <div v-if="!isCollapsed" class="logo-text">
           <span class="logo-title">AI Gateway</span>
-          <span class="logo-subtitle">Admin Console</span>
+          <span class="logo-subtitle">{{ $t('sidebar.adminConsole') }}</span>
         </div>
       </Transition>
     </div>
@@ -41,7 +41,7 @@
           <ChevronForwardOutline v-else />
         </n-icon>
         <Transition name="fade-text">
-          <span v-if="!isCollapsed">Collapse</span>
+          <span v-if="!isCollapsed">{{ $t('sidebar.collapse') }}</span>
         </Transition>
       </button>
     </div>
@@ -50,11 +50,14 @@
 
 <script setup>
 import { NIcon } from 'naive-ui';
+import { useI18n } from 'vue-i18n';
 import {
   ChevronBackOutline,
   ChevronForwardOutline,
 } from '@vicons/ionicons5';
 import SidebarItem from './SidebarItem.vue';
+
+const { t } = useI18n();
 
 defineProps({
   isCollapsed: { type: Boolean, default: false },
@@ -65,28 +68,33 @@ defineEmits(['toggle']);
 const navItems = [
   {
     path: '/overview',
-    label: 'Dashboard',
+    label: t('sidebar.dashboard'),
     icon: 'StatsChartOutline',
   },
   {
     path: '/users',
-    label: 'Users',
+    label: t('sidebar.users'),
     icon: 'PeopleOutline',
   },
   {
     path: '/mcp',
-    label: 'MCP Servers',
+    label: t('sidebar.mcpServers'),
     icon: 'ServerOutline',
   },
   {
     path: '/skills',
-    label: 'Skills',
+    label: t('sidebar.skills'),
     icon: 'CubeOutline',
   },
   {
     path: '/dlp',
-    label: 'DLP Review',
+    label: t('sidebar.dlpReview'),
     icon: 'ShieldCheckmarkOutline',
+  },
+  {
+    path: '/chat',
+    label: t('sidebar.chat'),
+    icon: 'ChatbubbleOutline',
   },
 ];
 </script>
