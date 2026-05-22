@@ -96,6 +96,8 @@ export default {
   mcp: {
     title: 'MCP 服务注册表',
     desc: 'ESB 风格透明代理 — 将工具调用路由到内部 MCP 服务',
+    syncGitLab: '同步 GitLab',
+    syncing: '同步中...',
     probeAll: '全部探测',
     registerServer: '注册服务',
     tools: '工具',
@@ -123,8 +125,9 @@ export default {
 
   skills: {
     title: '技能管理',
-    desc: '基于文件系统的技能 — 从本地或 GitLab 同步 YAML/JSON',
+    desc: '技能管理 — 从 GitLab 同步，数据存储在 MongoDB',
     syncGitLab: '同步 GitLab',
+    syncing: '同步中...',
     reload: '重载',
     createSkill: '创建技能',
     loading: '正在加载技能...',

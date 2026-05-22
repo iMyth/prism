@@ -6,7 +6,7 @@
   "type": "module",
   "main": "src/app.js",
   "scripts": {
-    "dev": "fastify start -c fastify.config.cjs -l info src/app.js -w",
+    "dev": "fastify start -c fastify.config.cjs -l info src/app.js -w --ignore-watch data --ignore-watch node_modules",
     "start": "fastify start -c fastify.config.cjs -l info src/app.js",
     "lint": "eslint src/"
   },

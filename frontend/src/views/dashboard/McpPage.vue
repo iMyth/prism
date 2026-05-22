@@ -7,6 +7,10 @@
         <p class="page-desc">{{ $t('mcp.desc') }}</p>
       </div>
       <n-space>
+        <n-button ghost size="small" @click="handleGitLabSync" :loading="syncing">
+          <template #icon><n-icon :component="SyncOutline" /></template>
+          {{ syncing ? $t('mcp.syncing') : $t('mcp.syncGitLab') }}
+        </n-button>
         <n-button ghost size="small" @click="handleSyncAllMcp" :loading="probingAll">
           <template #icon><n-icon :component="PulseOutline" /></template>
           {{ $t('mcp.probeAll') }}
@@ -130,9 +134,10 @@ import {
   PulseOutline,
   AddOutline,
   CreateOutline,
+  SyncOutline,
 } from '@vicons/ionicons5';
 import {
-  getMcpServers, registerMcpServer, updateMcpServer, probeMcpServer, deleteMcpServer,
+  getMcpServers, registerMcpServer, updateMcpServer, probeMcpServer, deleteMcpServer, syncMcpServers,
 } from '../../api/index.js';
 import GlassCard from '../../components/ui/GlassCard.vue';
 
@@ -145,6 +150,7 @@ const probingAll = ref(false);
 const probing = ref(null);
 const mcpSubmitting = ref(false);
 const editingServer = ref(null);
+const syncing = ref(false);
 const mcpForm = ref({ name: '', url: '', description: '', roles: ['admin', 'developer'] });
 
 const roleOptions = [
@@ -230,6 +236,20 @@ async function handleProbe(name) {
     message.error('Probe failed');
   } finally {
     probing.value = null;
+  }
+}
+
+async function handleGitLabSync() {
+  if (syncing.value) return;
+  syncing.value = true;
+  try {
+    const { data } = await syncMcpServers();
+    message.success(`同步完成：${data.synced} 个 MCP servers${data.errors > 0 ? `，${data.errors} 个失败` : ''}`);
+    await fetchMcpServers();
+  } catch (e) {
+    message.error(`GitLab 同步失败: ${e.response?.data?.error || e.message}`);
+  } finally {
+    syncing.value = false;
   }
 }
 

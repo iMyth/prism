@@ -24,6 +24,13 @@ export default async function skillsRoutes(fastify) {
     return skill;
   });
 
+  // GET /api/skills/:name/readme - get skill readme content
+  fastify.get('/api/skills/:name/readme', async (request, reply) => {
+    const skill = skillsSync.get(request.params.name);
+    if (!skill) return reply.code(404).send({ error: 'Skill not found' });
+    return { name: skill.name, readme: skill.readme || '' };
+  });
+
   // ===== Admin =====
 
   // POST /api/admin/skills - create or update a skill
@@ -64,8 +71,38 @@ export default async function skillsRoutes(fastify) {
 
   // ===== GitLab Sync =====
 
-  // POST /api/admin/skills/sync - sync from GitLab
+  // POST /api/admin/skills/sync - sync all repos from a GitLab group
   fastify.post('/api/admin/skills/sync', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      body: {
+        type: 'object',
+        properties: {
+          group: { type: 'string' },
+          filter: { type: 'string' },
+          token: { type: 'string' },
+        },
+      },
+    },
+    handler: async (request, reply) => {
+      const { group, filter, token } = request.body ?? {};
+      const groupPath = group || process.env.GITLAB_SKILLS_GROUP || 'skills';
+
+      try {
+        const result = await skillsSync.syncFromGitLabGroup(groupPath, {
+          filter,
+          accessToken: token,
+        });
+        return result;
+      } catch (err) {
+        fastify.log.error(`GitLab group sync failed: ${err.message}`);
+        return reply.code(502).send({ error: `GitLab sync failed: ${err.message}` });
+      }
+    },
+  });
+
+  // POST /api/admin/skills/sync-project - sync from a single GitLab project (legacy)
+  fastify.post('/api/admin/skills/sync-project', {
     preHandler: [fastify.authenticate],
     schema: {
       body: {
@@ -86,17 +123,17 @@ export default async function skillsRoutes(fastify) {
         const result = await skillsSync.syncFromGitLab(projectPath, branchName, token);
         return result;
       } catch (err) {
-        fastify.log.error(`GitLab sync failed: ${err.message}`);
+        fastify.log.error(`GitLab project sync failed: ${err.message}`);
         return reply.code(502).send({ error: `GitLab sync failed: ${err.message}` });
       }
     },
   });
 
-  // GET /api/admin/skills/index - reload from local filesystem
+  // GET /api/admin/skills/reload - reload skills from MongoDB
   fastify.get('/api/admin/skills/reload', {
     preHandler: [fastify.authenticate],
     handler: async (request) => {
-      await skillsSync.loadLocal();
+      await skillsSync.loadFromDB();
       return { reloaded: skillsSync.list().length };
     },
   });

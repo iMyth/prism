@@ -11,6 +11,7 @@
   "dependencies": {
     "@vicons/ionicons5": "^0.13.0",
     "axios": "^1.7.0",
+    "marked": "^18.0.4",
     "naive-ui": "^2.40.0",
     "vue": "^3.5.0",
     "vue-i18n": "^11.4.4",

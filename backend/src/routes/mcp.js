@@ -37,6 +37,16 @@ export default async function mcpRoutes(fastify) {
     },
   });
 
+  // GET /api/mcp/servers/:name/readme - get server readme content
+  fastify.get('/api/mcp/servers/:name/readme', {
+    preHandler: [fastify.authenticate],
+    handler: async (request, reply) => {
+      const server = mcpRouter.get(request.params.name);
+      if (!server) return reply.code(404).send({ error: 'Server not found' });
+      return { name: server.name, readme: server.readme || '' };
+    },
+  });
+
   // ===== Admin =====
 
   // POST /api/admin/mcp/servers - register new MCP server
@@ -69,7 +79,7 @@ export default async function mcpRoutes(fastify) {
     },
     handler: async (request, reply) => {
       const config = { ...request.body, status: 'unknown' };
-      mcpRouter.register(config);
+      await mcpRouter.register(config);
 
       // Probe connectivity in background
       mcpRouter.probe(config.name).catch((err) =>
@@ -96,9 +106,30 @@ export default async function mcpRoutes(fastify) {
   fastify.delete('/api/admin/mcp/servers/:name', {
     preHandler: [fastify.authenticate],
     handler: async (request, reply) => {
-      const removed = mcpRouter.unregister(request.params.name);
+      const removed = await mcpRouter.unregister(request.params.name);
       if (!removed) return reply.code(404).send({ error: 'Server not found' });
       return reply.code(204).send();
+    },
+  });
+
+  // POST /api/admin/mcp/sync - sync MCP servers from GitLab group
+  fastify.post('/api/admin/mcp/sync', {
+    preHandler: [fastify.authenticate],
+    handler: async (request, reply) => {
+      try {
+        const groupPath = process.env.GITLAB_MCP_GROUP || 'ai-platform/mcp';
+        const token = process.env.GITLAB_TOKEN;
+
+        if (!token) {
+          return reply.code(400).send({ error: 'GITLAB_TOKEN not configured' });
+        }
+
+        const result = await mcpRouter.syncFromGitLabGroup(groupPath, token);
+        return result;
+      } catch (err) {
+        fastify.log.error(`[mcp-sync] Error: ${err.message}`);
+        return reply.code(500).send({ error: err.message });
+      }
     },
   });
 

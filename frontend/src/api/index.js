@@ -13,9 +13,10 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Skills (filesystem-based)
+// Skills
 export const getSkills = () => api.get('/skills');
 export const getSkill = (name) => api.get(`/skills/${name}`);
+export const getSkillReadme = (name) => api.get(`/skills/${name}/readme`);
 export const createSkill = (data) => api.post('/admin/skills', data);
 export const updateSkill = (name, data) => api.put(`/admin/skills/${name}`, data);
 export const deleteSkill = (name) => api.delete(`/admin/skills/${name}`);
@@ -25,11 +26,13 @@ export const reloadSkills = () => api.get('/admin/skills/reload');
 // MCP Servers
 export const getMcpServers = () => api.get('/mcp/servers');
 export const getMcpServer = (name) => api.get(`/mcp/servers/${name}`);
+export const getMcpServerReadme = (name) => api.get(`/mcp/servers/${name}/readme`);
 export const getMcpTools = () => api.get('/mcp/tools');
 export const registerMcpServer = (data) => api.post('/admin/mcp/servers', data);
 export const updateMcpServer = (name, data) => api.put(`/admin/mcp/servers/${name}`, data);
 export const probeMcpServer = (name) => api.post(`/admin/mcp/servers/${name}/probe`);
 export const deleteMcpServer = (name) => api.delete(`/admin/mcp/servers/${name}`);
+export const syncMcpServers = () => api.post('/admin/mcp/sync');
 export const callMcpTool = (data) => api.post('/mcp/call', data);
 
 // Stats

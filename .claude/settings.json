@@ -29,7 +29,18 @@
       "Bash(redis-cli HGETALL \"token:stats:test-user:daily:2026-05-22\")",
       "Bash(redis-cli GET \"api_key:sk_ceab9987c42464e11fc5e8f4b2fda24610e845359c70c46a\")",
       "Bash(redis-cli HGETALL \"token:stats:admin:daily:2026-05-22\")",
-      "Bash(kill 56592)"
+      "Bash(kill 56592)",
+      "Bash(node --check src/services/skills-sync.js)",
+      "Bash(node --check src/routes/skills.js)",
+      "Bash(npx eslint *)",
+      "Bash(lsof -ti:3000)",
+      "Bash(kill -9 59926)",
+      "Bash(xargs kill -9)",
+      "Bash(lsof -i:3000)",
+      "Bash(kill -9 60588)",
+      "Bash(node --check src/services/mcp-router.js)",
+      "Bash(node --check src/routes/mcp.js)",
+      "Bash(launchctl list *)"
     ],
     "additionalDirectories": [
       "/Users/mythchow/.claude/plans"
