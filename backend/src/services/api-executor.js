@@ -66,6 +66,12 @@ export default class ApiExecutorService {
    */
   _buildRequest(api, args) {
     let url = api.endpoint.url;
+
+    // Auto-prepend https:// if no protocol specified
+    if (url && !/^https?:\/\//i.test(url)) {
+      url = `https://${url}`;
+    }
+
     const params = api.parameters || [];
 
     // Path substitution: /users/{id} → /users/42
