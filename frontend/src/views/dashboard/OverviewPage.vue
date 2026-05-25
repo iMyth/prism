@@ -107,7 +107,7 @@ import {
   CubeOutline,
   EarthOutline,
 } from '@vicons/ionicons5';
-import { getTokenStats, getAllTokenStats, getMcpServers, getSkills } from '../../api/index.js';
+import { getTokenStats, getAllTokenStats, getApis, getSkills } from '../../api/index.js';
 import GlassCard from '../../components/ui/GlassCard.vue';
 import AnimatedCounter from '../../components/ui/AnimatedCounter.vue';
 import Sparkline from '../../components/ui/Sparkline.vue';
@@ -224,14 +224,14 @@ async function fetchTokenStats() {
 
 async function fetchQuickStats() {
   try {
-    const [userData, mcpData, skillData] = await Promise.all([
+    const [userData, apisData, skillData] = await Promise.all([
       getAllTokenStats().catch(() => ({ data: { users: [], global_total: 0, total_users: 0 } })),
-      getMcpServers().catch(() => ({ data: [] })),
+      getApis().catch(() => ({ data: [] })),
       getSkills().catch(() => ({ data: [] })),
     ]);
     totalUsers.value = userData.data.total_users || 0;
     globalTotal.value = userData.data.global_total || 0;
-    mcpCount.value = (mcpData.data || []).length;
+    mcpCount.value = (apisData.data || []).length;
     skillCount.value = (skillData.data || []).length;
   } catch {
     // Silently fail for quick stats

@@ -23,15 +23,14 @@ export const deleteSkill = (name) => api.delete(`/admin/skills/${name}`);
 export const syncSkills = (params) => api.post('/admin/skills/sync', params);
 export const reloadSkills = () => api.get('/admin/skills/reload');
 
-// MCP Servers
-export const getMcpServers = () => api.get('/mcp/servers');
-export const getMcpServer = (name) => api.get(`/mcp/servers/${name}`);
+// Registered APIs (Legacy API → MCP Tool)
+export const getApis = (params) => api.get('/admin/apis', { params });
+export const getApi = (name) => api.get(`/admin/apis/${name}`);
+export const registerApi = (data) => api.post('/admin/apis', data);
+export const updateApi = (name, data) => api.put(`/admin/apis/${name}`, data);
+export const deleteApi = (name) => api.delete(`/admin/apis/${name}`);
+export const testApi = (name, data) => api.post(`/admin/apis/${name}/test`, data, { timeout: 60000 });
 export const getMcpTools = () => api.get('/mcp/tools');
-export const registerMcpServer = (data) => api.post('/admin/mcp/servers', data);
-export const updateMcpServer = (name, data) => api.put(`/admin/mcp/servers/${name}`, data);
-export const probeMcpServer = (name) => api.post(`/admin/mcp/servers/${name}/probe`);
-export const discoverMcpServer = (name) => api.post(`/admin/mcp/servers/${name}/discover`, {}, { timeout: 30000 });
-export const deleteMcpServer = (name) => api.delete(`/admin/mcp/servers/${name}`);
 export const callMcpTool = (data) => api.post('/mcp/call', data, { timeout: 60000 });
 
 // Stats

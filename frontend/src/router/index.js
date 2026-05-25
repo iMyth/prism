@@ -29,9 +29,9 @@ const routes = [
         meta: { title: 'nav.users', icon: 'people' },
       },
       {
-        path: 'mcp',
-        name: 'MCP Servers',
-        component: () => import('../views/dashboard/McpPage.vue'),
+        path: 'apis',
+        name: 'APIs',
+        component: () => import('../views/dashboard/ApisPage.vue'),
         meta: { title: 'nav.mcpServers', icon: 'server' },
       },
       {

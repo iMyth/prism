@@ -77,7 +77,7 @@ const navItems = [
     icon: 'PeopleOutline',
   },
   {
-    path: '/mcp',
+    path: '/apis',
     label: t('sidebar.mcpServers'),
     icon: 'ServerOutline',
   },
