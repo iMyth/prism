@@ -87,6 +87,20 @@ export default async function apiRoutes(fastify) {
               error_mapping: { type: 'object' },
             },
           },
+          rate_limit: {
+            type: 'object',
+            properties: {
+              requests_per_minute: { type: 'integer', minimum: 0 },
+              requests_per_day: { type: 'integer', minimum: 0 },
+            },
+          },
+          circuit_breaker: {
+            type: 'object',
+            properties: {
+              failure_threshold: { type: 'integer', minimum: 1, maximum: 100 },
+              recovery_timeout: { type: 'integer', minimum: 5000, maximum: 300000 },
+            },
+          },
           roles: { type: 'array', items: { type: 'string' } },
           tags: { type: 'array', items: { type: 'string' } },
           category: { type: 'string' },

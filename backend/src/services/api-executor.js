@@ -12,6 +12,7 @@ export default class ApiExecutorService {
 
   /**
    * Execute a registered API by name.
+   * Flow: lookup → AuthZ → rate limit → build → auth → circuit breaker → send → map → audit
    * @param {string} apiName  - registered API name (MCP tool name)
    * @param {object} args     - arguments from MCP tools/call
    * @param {object} user     - request.user from auth
@@ -20,6 +21,8 @@ export default class ApiExecutorService {
   async execute(apiName, args = {}, user = {}) {
     const registry = this.fastify.apiRegistry;
     const api = registry.getApi(apiName);
+    const userId = user.id || 'anonymous';
+    const start = Date.now();
 
     if (!api) {
       return {
@@ -39,7 +42,32 @@ export default class ApiExecutorService {
       };
     }
 
-    const start = Date.now();
+    // ── Rate limit check ──────────────────────────────────────
+    const rateLimiter = this.fastify.rateLimiter;
+    if (rateLimiter) {
+      const rlResult = await rateLimiter.checkApi(apiName, userId, api.rate_limit || {});
+      if (!rlResult.allowed) {
+        const latency = Date.now() - start;
+        this.log.warn(`[api-exec] ${apiName}: rate limited (${rlResult.limitType}) for user ${userId}`);
+        this._auditLog({
+          user: userId, action: 'rate_limited', apiName,
+          requestSummary: this._summarizeArgs(args),
+          responseStatus: 429, latencyMs: latency,
+          error: `Rate limit exceeded: ${rlResult.limitType}`,
+        });
+        return {
+          content: [{
+            type: 'text',
+            text: JSON.stringify({
+              error: 'Rate limit exceeded',
+              limit_type: rlResult.limitType,
+              retry_after_ms: rlResult.resetAt - Date.now(),
+            }),
+          }],
+          isError: true,
+        };
+      }
+    }
 
     try {
       const req = this._buildRequest(api, args);
@@ -47,17 +75,90 @@ export default class ApiExecutorService {
 
       this.log.info(`[api-exec] ${apiName}: ${req.method} ${req.url}`);
 
-      const res = await this._sendRequest(req, api.endpoint.timeout);
-      const mapped = this._mapResponse(res.statusCode, res.body, api.response);
+      // ── Send through circuit breaker ────────────────────────
+      const cbManager = this.fastify.circuitBreaker;
+      let res;
 
+      if (cbManager) {
+        const cbConfig = {
+          timeout: api.endpoint.timeout,
+          ...(api.circuit_breaker || {}),
+        };
+        try {
+          res = await cbManager.fire(apiName, cbConfig, () => this._sendRequest(req, api.endpoint.timeout));
+        } catch (cbErr) {
+          // Circuit breaker is open
+          if (cbErr.message?.includes('Breaker is open') || cbErr.code === 'EOPENBREAKER') {
+            const latency = Date.now() - start;
+            this.log.warn(`[api-exec] ${apiName}: circuit breaker OPEN`);
+            this._auditLog({
+              user: userId, action: 'circuit_open', apiName,
+              requestSummary: this._summarizeArgs(args),
+              responseStatus: 0, latencyMs: latency,
+              error: 'Circuit breaker is open — upstream protected',
+            });
+            return {
+              content: [{
+                type: 'text',
+                text: JSON.stringify({
+                  error: 'Service temporarily unavailable (circuit breaker open)',
+                  retry_after_ms: api.circuit_breaker?.recovery_timeout || 30000,
+                }),
+              }],
+              isError: true,
+            };
+          }
+          throw cbErr; // re-throw other errors
+        }
+      } else {
+        res = await this._sendRequest(req, api.endpoint.timeout);
+      }
+
+      const mapped = this._mapResponse(res.statusCode, res.body, api.response);
       const latency = Date.now() - start;
       this.log.info(`[api-exec] ${apiName}: ${res.statusCode} (${latency}ms)`);
+
+      // ── Audit log (success) ─────────────────────────────────
+      this._auditLog({
+        user: userId, action: 'api_call', apiName,
+        requestSummary: this._summarizeArgs(args),
+        responseStatus: res.statusCode, latencyMs: latency,
+        error: res.statusCode >= 400 ? `Upstream returned ${res.statusCode}` : null,
+      });
 
       return mapped;
     } catch (err) {
       const latency = Date.now() - start;
       this.log.error(`[api-exec] ${apiName} failed (${latency}ms): ${err.message}`);
+
+      // ── Audit log (error) ───────────────────────────────────
+      this._auditLog({
+        user: userId, action: 'api_call', apiName,
+        requestSummary: this._summarizeArgs(args),
+        responseStatus: 0, latencyMs: latency,
+        error: err.message,
+      });
+
       return this._handleError(err, api.response);
+    }
+  }
+
+  /**
+   * Audit log helper (fire-and-forget).
+   */
+  _auditLog(entry) {
+    this.fastify.auditLogger?.log(entry);
+  }
+
+  /**
+   * Summarize request arguments for audit (truncate to 500 chars).
+   */
+  _summarizeArgs(args) {
+    try {
+      const str = JSON.stringify(args);
+      return str.length > 500 ? str.slice(0, 497) + '...' : str;
+    } catch {
+      return '[unserializable]';
     }
   }
 

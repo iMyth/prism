@@ -192,6 +192,34 @@
             </n-form-item>
           </div>
 
+          <!-- Rate Limiting -->
+          <div class="form-section">
+            <h4 class="section-title">限流配置</h4>
+            <n-space :size="12">
+              <n-form-item label="每分钟请求数" style="flex:1">
+                <n-input-number v-model:value="form.rateLimitRpm" :min="0" :step="10" placeholder="0 = 不限" style="width:100%" />
+              </n-form-item>
+              <n-form-item label="每天请求数" style="flex:1">
+                <n-input-number v-model:value="form.rateLimitRpd" :min="0" :step="100" placeholder="0 = 不限" style="width:100%" />
+              </n-form-item>
+            </n-space>
+            <p class="form-hint">设置为 0 表示不限制。限流按用户维度生效。</p>
+          </div>
+
+          <!-- Circuit Breaker -->
+          <div class="form-section">
+            <h4 class="section-title">熔断配置</h4>
+            <n-space :size="12">
+              <n-form-item label="失败率阈值 (%)" style="flex:1">
+                <n-input-number v-model:value="form.cbFailureThreshold" :min="1" :max="100" :step="5" style="width:100%" />
+              </n-form-item>
+              <n-form-item label="恢复超时 (ms)" style="flex:1">
+                <n-input-number v-model:value="form.cbRecoveryTimeout" :min="5000" :max="300000" :step="5000" style="width:100%" />
+              </n-form-item>
+            </n-space>
+            <p class="form-hint">上游失败率达到阈值后自动熔断，恢复超时后尝试恢复。</p>
+          </div>
+
           <!-- Access -->
           <div class="form-section">
             <h4 class="section-title">访问控制</h4>
@@ -350,6 +378,10 @@ const defaultForm = () => ({
   authPassword: '',
   parameters: [],
   extract: '',
+  rateLimitRpm: 0,
+  rateLimitRpd: 0,
+  cbFailureThreshold: 50,
+  cbRecoveryTimeout: 30000,
   roles: ['developer'],
   tags: [],
   category: '',
@@ -416,6 +448,14 @@ function buildPayload() {
     auth,
     parameters,
     response: f.extract ? { extract: f.extract } : {},
+    rate_limit: {
+      requests_per_minute: f.rateLimitRpm || 0,
+      requests_per_day: f.rateLimitRpd || 0,
+    },
+    circuit_breaker: {
+      failure_threshold: f.cbFailureThreshold || 50,
+      recovery_timeout: f.cbRecoveryTimeout || 30000,
+    },
     roles: f.roles,
     tags: f.tags,
     category: f.category || undefined,
@@ -451,6 +491,10 @@ function loadFormFromApi(api) {
     filename: p.schema?.filename || '', content_type: p.schema?.content_type || '',
   }));
   f.extract = api.response?.extract || '';
+  f.rateLimitRpm = api.rate_limit?.requests_per_minute || 0;
+  f.rateLimitRpd = api.rate_limit?.requests_per_day || 0;
+  f.cbFailureThreshold = api.circuit_breaker?.failure_threshold || 50;
+  f.cbRecoveryTimeout = api.circuit_breaker?.recovery_timeout || 30000;
   f.roles = api.roles || ['developer'];
   f.tags = api.tags || [];
   f.category = api.category || '';

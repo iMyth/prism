@@ -169,9 +169,9 @@ async function handleJsonRpc(fastify, msg) {
       }
 
       try {
-        // Use a default admin user for MCP protocol calls
-        // (MCP clients authenticate at the transport level via headers)
-        const user = { id: 'mcp-client', roles: ['admin'] };
+        // Use IP as user identity for rate limiting (MCP clients authenticate at transport level)
+        const ip = request.ip || request.headers['x-forwarded-for'] || 'unknown';
+        const user = { id: `mcp:${ip}`, roles: ['admin'] };
         const result = await executor().execute(name, args || {}, user);
         return successResponse(id, result);
       } catch (err) {

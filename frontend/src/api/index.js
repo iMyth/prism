@@ -33,6 +33,9 @@ export const testApi = (name, data) => api.post(`/admin/apis/${name}/test`, data
 export const getMcpTools = () => api.get('/mcp/tools');
 export const callMcpTool = (data) => api.post('/mcp/call', data, { timeout: 60000 });
 
+// Audit Logs
+export const getAuditLogs = (params) => api.get('/admin/audit', { params });
+
 // Stats
 export const getTokenStats = () => api.get('/stats/tokens');
 export const getAllTokenStats = () => api.get('/stats/tokens/all');

@@ -49,6 +49,42 @@ export default async function chatRoutes(fastify) {
   const upstream = process.env.MODEL_UPSTREAM || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
   const upstreamKey = process.env.MODEL_API_KEY;
 
+  // LLM global rate limits (hardcoded for v1)
+  const LLM_RATE_LIMITS = { requests_per_minute: 30, requests_per_day: 1000 };
+
+  /**
+   * LLM rate limit preHandler (runs after authenticate).
+   */
+  async function llmRateLimit(request, reply) {
+    if (!fastify.rateLimiter) return;
+
+    const userId = request.user?.id || 'anonymous';
+    const result = await fastify.rateLimiter.checkLlm(userId, LLM_RATE_LIMITS);
+
+    if (!result.allowed) {
+      const retryAfter = Math.ceil((result.resetAt - Date.now()) / 1000);
+      fastify.log.warn(`[LLM] rate limited user ${userId}: ${result.limitType}`);
+
+      // Audit log the rate limit
+      fastify.auditLogger?.log({
+        user: userId,
+        action: 'rate_limited',
+        model: request.body?.model || 'unknown',
+        responseStatus: 429,
+        latencyMs: 0,
+        error: `LLM rate limit exceeded: ${result.limitType}`,
+      });
+
+      return reply.code(429).send({
+        error: {
+          message: `Rate limit exceeded: ${result.limitType}`,
+          type: 'rate_limit_exceeded',
+          retry_after: retryAfter,
+        },
+      });
+    }
+  }
+
   // TODO: 临时测试接口，上线前删除
   fastify.post('/test/chat', {
     preHandler: [dlp.check.bind(dlp)],
@@ -97,12 +133,13 @@ export default async function chatRoutes(fastify) {
   });
 
   fastify.post('/v1/chat/completions', {
-    preHandler: [fastify.authenticate, dlp.check.bind(dlp)],
+    preHandler: [fastify.authenticate, llmRateLimit, dlp.check.bind(dlp)],
     handler: async (request, reply) => {
       const model = request.body?.model ?? 'unknown';
       const userId = request.user?.id ?? 'anonymous';
       const isStream = request.body?.stream === true;
       const sessionId = request.headers['x-session-id'] || new ObjectId().toString();
+      const start = Date.now();
 
       // 清洗历史消息，移除 DLP 拦截对，防止敏感内容泄漏到上游
       const sanitizedBody = {
@@ -135,6 +172,17 @@ export default async function chatRoutes(fastify) {
             model,
             messages: [...sanitizedBody.messages, { role: 'assistant', content: assistantContent }],
           });
+
+          // Audit log
+          const latency = Date.now() - start;
+          const lastUserMsg = sanitizedBody.messages?.filter(m => m.role === 'user').pop();
+          fastify.auditLogger?.log({
+            user: userId, action: 'llm_call', model,
+            requestSummary: (lastUserMsg?.content || '').slice(0, 500),
+            responseStatus: upstreamRes.status, latencyMs: latency,
+            error: upstreamRes.status >= 400 ? `Upstream returned ${upstreamRes.status}` : null,
+          });
+
           return reply.code(upstreamRes.status).send(data);
         }
 
@@ -192,10 +240,28 @@ export default async function chatRoutes(fastify) {
           messages: [...sanitizedBody.messages, { role: 'assistant', content: assistantContent }],
         });
 
+        // Audit log (streaming)
+        const streamLatency = Date.now() - start;
+        const lastUserMsgStream = sanitizedBody.messages?.filter(m => m.role === 'user').pop();
+        fastify.auditLogger?.log({
+          user: userId, action: 'llm_call', model,
+          requestSummary: (lastUserMsgStream?.content || '').slice(0, 500),
+          responseStatus: upstreamRes.status, latencyMs: streamLatency,
+        });
+
         reply.raw.socket.end();
         return reply;
       } catch (err) {
         fastify.log.error('Proxy error:', err);
+
+        // Audit log (error)
+        const errorLatency = Date.now() - start;
+        fastify.auditLogger?.log({
+          user: userId, action: 'llm_call', model,
+          responseStatus: 502, latencyMs: errorLatency,
+          error: err.message,
+        });
+
         return reply.code(502).send({ error: 'Upstream model unavailable' });
       }
     },

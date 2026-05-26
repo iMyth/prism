@@ -58,6 +58,12 @@ const routes = [
         component: () => import('../views/dashboard/ChatHistoryPage.vue'),
         meta: { title: 'nav.chatHistory', icon: 'time' },
       },
+      {
+        path: 'audit',
+        name: 'Audit Log',
+        component: () => import('../views/dashboard/AuditPage.vue'),
+        meta: { title: 'nav.auditLog', icon: 'document-text' },
+      },
     ],
   },
 ];

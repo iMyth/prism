@@ -101,6 +101,11 @@ const navItems = [
     label: t('sidebar.chatHistory'),
     icon: 'TimeOutline',
   },
+  {
+    path: '/audit',
+    label: t('sidebar.auditLog'),
+    icon: 'DocumentTextOutline',
+  },
 ];
 </script>
 

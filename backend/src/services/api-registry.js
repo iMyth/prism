@@ -63,6 +63,8 @@ export default class ApiRegistryService {
       parameters: definition.parameters || [],
       input_schema,
       response: definition.response || {},
+      rate_limit: definition.rate_limit || { requests_per_minute: 0, requests_per_day: 0 },
+      circuit_breaker: definition.circuit_breaker || { failure_threshold: 50, recovery_timeout: 30000 },
       roles: definition.roles || ['developer'],
       tags: definition.tags || [],
       category: definition.category || '',
