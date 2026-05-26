@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb';
 import DLPInterceptor, { DLP_BLOCK_MARKER } from '../middleware/dlp-interceptor.js';
 import TokenStatsService from '../services/token-stats.js';
+import PiiMasker from '../middleware/pii-masker.js';
 
 /**
  * 清洗历史消息：移除被 DLP 拦截的用户消息 + DLP 警告回复对，
@@ -45,6 +46,7 @@ function saveChatSession(fastify, { sessionId, user, model, messages }) {
 export default async function chatRoutes(fastify) {
   const dlp = new DLPInterceptor(fastify);
   const tokenStats = new TokenStatsService(fastify);
+  const piiMasker = new PiiMasker(fastify);
 
   const upstream = process.env.MODEL_UPSTREAM || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
   const upstreamKey = process.env.MODEL_API_KEY;
@@ -133,8 +135,18 @@ export default async function chatRoutes(fastify) {
   });
 
   fastify.post('/v1/chat/completions', {
-    preHandler: [fastify.authenticate, llmRateLimit, dlp.check.bind(dlp)],
+    preHandler: [fastify.authenticate, llmRateLimit, dlp.check.bind(dlp), piiMasker.mask.bind(piiMasker)],
     handler: async (request, reply) => {
+      // Scope check: does this API key have LLM proxy access?
+      if (request.user.scopes?.llm_proxy === false) {
+        return reply.code(403).send({
+          error: {
+            message: 'This API key does not have permission to use the LLM proxy',
+            type: 'scope_denied',
+          },
+        });
+      }
+
       const model = request.body?.model ?? 'unknown';
       const userId = request.user?.id ?? 'anonymous';
       const isStream = request.body?.stream === true;
@@ -181,6 +193,7 @@ export default async function chatRoutes(fastify) {
             requestSummary: (lastUserMsg?.content || '').slice(0, 500),
             responseStatus: upstreamRes.status, latencyMs: latency,
             error: upstreamRes.status >= 400 ? `Upstream returned ${upstreamRes.status}` : null,
+            piiMasked: request.piiHits,
           });
 
           return reply.code(upstreamRes.status).send(data);
@@ -247,6 +260,7 @@ export default async function chatRoutes(fastify) {
           user: userId, action: 'llm_call', model,
           requestSummary: (lastUserMsgStream?.content || '').slice(0, 500),
           responseStatus: upstreamRes.status, latencyMs: streamLatency,
+          piiMasked: request.piiHits,
         });
 
         reply.raw.socket.end();

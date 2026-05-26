@@ -6,8 +6,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:3000',
-      '/v1': 'http://localhost:3000',
+      // RegExp 避免 /api 前缀匹配到前端路由 /apis
+      '/api/': 'http://localhost:3000',
+      '/v1/': 'http://localhost:3000',
     },
   },
 });

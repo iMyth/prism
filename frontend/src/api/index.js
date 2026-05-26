@@ -36,6 +36,11 @@ export const callMcpTool = (data) => api.post('/mcp/call', data, { timeout: 6000
 // Audit Logs
 export const getAuditLogs = (params) => api.get('/admin/audit', { params });
 
+// API Keys (scoped key management)
+export const getApiKeys = () => api.get('/keys');
+export const createApiKey = (data) => api.post('/keys', data);
+export const revokeApiKey = (id) => api.delete(`/keys/${id}`);
+
 // Stats
 export const getTokenStats = () => api.get('/stats/tokens');
 export const getAllTokenStats = () => api.get('/stats/tokens/all');

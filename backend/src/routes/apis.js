@@ -10,7 +10,7 @@ export default async function apiRoutes(fastify) {
 
   // GET /api/admin/apis - list all registered APIs
   fastify.get('/api/admin/apis', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     schema: {
       querystring: {
         type: 'object',
@@ -28,7 +28,7 @@ export default async function apiRoutes(fastify) {
 
   // GET /api/admin/apis/:name - get API details
   fastify.get('/api/admin/apis/:name', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request, reply) => {
       const api = await registry().get(request.params.name);
       if (!api) return reply.code(404).send({ error: 'API not found' });
@@ -40,7 +40,7 @@ export default async function apiRoutes(fastify) {
 
   // POST /api/admin/apis - register a new API
   fastify.post('/api/admin/apis', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     schema: {
       body: {
         type: 'object',
@@ -123,7 +123,7 @@ export default async function apiRoutes(fastify) {
 
   // PUT /api/admin/apis/:name - update API definition
   fastify.put('/api/admin/apis/:name', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request, reply) => {
       const updated = await registry().update(request.params.name, request.body);
       if (!updated) return reply.code(404).send({ error: 'API not found' });
@@ -135,7 +135,7 @@ export default async function apiRoutes(fastify) {
 
   // DELETE /api/admin/apis/:name - remove API registration
   fastify.delete('/api/admin/apis/:name', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request, reply) => {
       const removed = await registry().remove(request.params.name);
       if (!removed) return reply.code(404).send({ error: 'API not found' });
@@ -147,7 +147,7 @@ export default async function apiRoutes(fastify) {
 
   // POST /api/admin/apis/:name/test - dry-run test execution
   fastify.post('/api/admin/apis/:name/test', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     schema: {
       body: {
         type: 'object',

@@ -5,7 +5,7 @@
 
 export default async function auditRoutes(fastify) {
   fastify.get('/api/admin/audit', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     schema: {
       querystring: {
         type: 'object',

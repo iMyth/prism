@@ -42,6 +42,22 @@ export default class ApiExecutorService {
       };
     }
 
+    // Scope check: does the API key have permission to call this specific API?
+    const apiScopes = user.scopes?.apis;
+    if (apiScopes && !apiScopes.includes('*') && !apiScopes.includes(apiName)) {
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            error: 'Access denied: this API key does not have permission to call this API',
+            api_name: apiName,
+            allowed_apis: apiScopes,
+          }),
+        }],
+        isError: true,
+      };
+    }
+
     // ── Rate limit check ──────────────────────────────────────
     const rateLimiter = this.fastify.rateLimiter;
     if (rateLimiter) {

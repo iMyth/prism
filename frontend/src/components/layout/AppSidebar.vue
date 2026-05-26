@@ -106,6 +106,11 @@ const navItems = [
     label: t('sidebar.auditLog'),
     icon: 'DocumentTextOutline',
   },
+  {
+    path: '/api-keys',
+    label: t('sidebar.apiKeys'),
+    icon: 'KeyOutline',
+  },
 ];
 </script>
 

@@ -17,7 +17,13 @@ export default async function authRoutes(fastify) {
     const apiKey = `sk_${crypto.randomBytes(24).toString('hex')}`;
 
     // Store in Redis with 24h TTL
-    const user = { id: username, name: username, roles: ['admin'] };
+    const user = {
+      id: username,
+      name: username,
+      roles: ['admin'],
+      type: 'session',
+      scopes: { apis: ['*'], llm_proxy: true, admin: true },
+    };
     await fastify.redis.set(`api_key:${apiKey}`, JSON.stringify(user), 'EX', 86400);
 
     return { apiKey, expires_in: 86400 };

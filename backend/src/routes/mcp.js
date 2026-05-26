@@ -30,6 +30,7 @@ export default async function mcpRoutes(fastify) {
   // Handles JSON-RPC requests per the MCP spec
 
   fastify.post('/api/mcp', {
+    preHandler: [fastify.authenticate],
     handler: async (request, reply) => {
       const body = request.body;
 
@@ -37,14 +38,14 @@ export default async function mcpRoutes(fastify) {
       if (Array.isArray(body)) {
         const results = [];
         for (const msg of body) {
-          const res = await handleJsonRpc(fastify, msg);
+          const res = await handleJsonRpc(fastify, msg, request.user);
           if (res) results.push(res);
         }
         return reply.send(results.length ? results : undefined);
       }
 
       // Single request
-      const result = await handleJsonRpc(fastify, body);
+      const result = await handleJsonRpc(fastify, body, request.user);
       if (!result) {
         // Notification (no id) — return 202 Accepted with no body
         return reply.code(202).send();
@@ -111,7 +112,7 @@ export default async function mcpRoutes(fastify) {
  * Handle a single JSON-RPC message.
  * Returns a JSON-RPC response object, or null for notifications.
  */
-async function handleJsonRpc(fastify, msg) {
+async function handleJsonRpc(fastify, msg, user) {
   const registry = () => fastify.apiRegistry;
   const executor = () => fastify.apiExecutor;
 
@@ -142,15 +143,18 @@ async function handleJsonRpc(fastify, msg) {
     // ── Tools ──────────────────────────────────────────────────
 
     case 'tools/list': {
-      // For MCP protocol: return all active tools (no role filtering
-      // since MCP clients authenticate via API key header)
+      // Filter tools by user scopes
+      const userScopes = user?.scopes?.apis || ['*'];
+      const hasAll = userScopes.includes('*');
       const allTools = [];
       for (const [, api] of registry().apis) {
-        allTools.push({
-          name: api.name,
-          description: api.description,
-          inputSchema: api.input_schema,
-        });
+        if (hasAll || userScopes.includes(api.name)) {
+          allTools.push({
+            name: api.name,
+            description: api.description,
+            inputSchema: api.input_schema,
+          });
+        }
       }
       return successResponse(id, { tools: allTools });
     }
@@ -169,10 +173,8 @@ async function handleJsonRpc(fastify, msg) {
       }
 
       try {
-        // Use IP as user identity for rate limiting (MCP clients authenticate at transport level)
-        const ip = request.ip || request.headers['x-forwarded-for'] || 'unknown';
-        const user = { id: `mcp:${ip}`, roles: ['admin'] };
-        const result = await executor().execute(name, args || {}, user);
+        // Use IP as fallback identity for rate limiting
+        const result = await executor().execute(name, args || {}, user || { id: 'mcp-client', roles: ['admin'] });
         return successResponse(id, result);
       } catch (err) {
         fastify.log.error(`MCP tools/call error: ${name}: ${err.message}`);

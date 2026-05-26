@@ -35,7 +35,7 @@ export default async function skillsRoutes(fastify) {
 
   // POST /api/admin/skills - create or update a skill
   fastify.post('/api/admin/skills', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request, reply) => {
       const { name, ...rest } = request.body;
       if (!name) return reply.code(400).send({ error: 'Skill name is required' });
@@ -47,7 +47,7 @@ export default async function skillsRoutes(fastify) {
 
   // PUT /api/admin/skills/:name - update skill
   fastify.put('/api/admin/skills/:name', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request, reply) => {
       const { name } = request.params;
       const existing = skillsSync.get(name);
@@ -60,7 +60,7 @@ export default async function skillsRoutes(fastify) {
 
   // DELETE /api/admin/skills/:name
   fastify.delete('/api/admin/skills/:name', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request, reply) => {
       const { name } = request.params;
       const removed = await skillsSync.remove(name);
@@ -73,7 +73,7 @@ export default async function skillsRoutes(fastify) {
 
   // POST /api/admin/skills/sync - sync all repos from a GitLab group
   fastify.post('/api/admin/skills/sync', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     schema: {
       body: {
         type: 'object',
@@ -103,7 +103,7 @@ export default async function skillsRoutes(fastify) {
 
   // POST /api/admin/skills/sync-project - sync from a single GitLab project (legacy)
   fastify.post('/api/admin/skills/sync-project', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     schema: {
       body: {
         type: 'object',
@@ -131,7 +131,7 @@ export default async function skillsRoutes(fastify) {
 
   // GET /api/admin/skills/reload - reload skills from MongoDB
   fastify.get('/api/admin/skills/reload', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request) => {
       await skillsSync.loadFromDB();
       return { reloaded: skillsSync.list().length };

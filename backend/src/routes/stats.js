@@ -13,7 +13,7 @@ export default async function statsRoutes(fastify) {
 
   // GET /api/stats/tokens/:userId — admin view of specific user
   fastify.get('/api/stats/tokens/:userId', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request) => {
       return tokenStats.getUserStats(request.params.userId);
     },
@@ -21,7 +21,7 @@ export default async function statsRoutes(fastify) {
 
   // GET /api/stats/tokens/all — admin view of all users, sorted by consumption
   fastify.get('/api/stats/tokens/all', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request) => {
       return tokenStats.getAllUserStats();
     },
@@ -29,7 +29,7 @@ export default async function statsRoutes(fastify) {
 
   // GET /api/stats/dlp — DLP audit statistics
   fastify.get('/api/stats/dlp', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async () => {
       const col = fastify.mongo.collection('dlp_audit');
       const today = new Date();
@@ -64,7 +64,7 @@ export default async function statsRoutes(fastify) {
 
   // GET /api/chat-history — paginated session list
   fastify.get('/api/chat-history', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request) => {
       const col = fastify.mongo.collection('chat_history');
       const page = Math.max(1, parseInt(request.query.page) || 1);
@@ -102,7 +102,7 @@ export default async function statsRoutes(fastify) {
 
   // GET /api/chat-history/:sessionId — full conversation detail
   fastify.get('/api/chat-history/:sessionId', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request) => {
       const col = fastify.mongo.collection('chat_history');
       const session = await col.findOne(

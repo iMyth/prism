@@ -40,6 +40,7 @@ export default class AuditLoggerService {
    * @param {number} entry.responseStatus   - HTTP status code (0 for circuit open, 429 for rate limit)
    * @param {number} entry.latencyMs
    * @param {string} [entry.error]   - error message or null
+   * @param {Array}  [entry.piiMasked] - PII hits that were masked (type + original + masked)
    */
   log(entry) {
     if (!this.col) return;
@@ -54,6 +55,7 @@ export default class AuditLoggerService {
       responseStatus: entry.responseStatus ?? 0,
       latencyMs: entry.latencyMs ?? 0,
       error: entry.error || null,
+      piiMasked: entry.piiMasked?.length ? entry.piiMasked : null,
     };
 
     this.col.insertOne(doc).catch((err) => {

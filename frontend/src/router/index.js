@@ -64,6 +64,12 @@ const routes = [
         component: () => import('../views/dashboard/AuditPage.vue'),
         meta: { title: 'nav.auditLog', icon: 'document-text' },
       },
+      {
+        path: 'api-keys',
+        name: 'API Keys',
+        component: () => import('../views/dashboard/ApiKeysPage.vue'),
+        meta: { title: 'nav.apiKeys', icon: 'key' },
+      },
     ],
   },
 ];
