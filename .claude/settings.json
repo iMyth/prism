@@ -76,7 +76,21 @@
       "Bash(node --check /Users/mythchow/Desktop/sunda/ai/platform/backend/src/plugins/api-registry.js)",
       "Bash(node --check /Users/mythchow/Desktop/sunda/ai/platform/backend/src/services/api-executor.js)",
       "Bash(node --check /Users/mythchow/Desktop/sunda/ai/platform/backend/src/routes/apis.js)",
-      "Bash(node --check /Users/mythchow/Desktop/sunda/ai/platform/backend/src/services/api-registry.js)"
+      "Bash(node --check /Users/mythchow/Desktop/sunda/ai/platform/backend/src/services/api-registry.js)",
+      "Bash(git commit -m ' *)",
+      "Bash(curl -s http://localhost:3000/api/auth/login -H \"Content-Type: application/json\" -d '{\"username\":\"admin\",\"password\":\"admin\"}')",
+      "Bash(curl -s -X POST http://localhost:3000/api/admin/apis -H 'x-api-key: sk_fd8846684849e2c07498a28c9e232068bdc586117b0a33cb' -H 'Content-Type: application/json' -d '{ *)",
+      "Bash(curl -s http://localhost:3000/api/mcp/tools -H 'x-api-key: sk_fd8846684849e2c07498a28c9e232068bdc586117b0a33cb')",
+      "Bash(kill 28365)",
+      "Bash(curl -s -X POST http://localhost:3000/api/mcp -H 'Content-Type: application/json' -d '{ *)",
+      "Bash(curl -s -X POST http://localhost:3000/api/mcp -H 'Content-Type: application/json' -d '{ \"jsonrpc\": \"2.0\", \"method\": \"tools/list\", \"id\": 2 }')",
+      "Bash(curl -s -X POST http://localhost:3000/api/mcp -H 'Content-Type: application/json' -d '{ \"jsonrpc\": \"2.0\", \"method\": \"ping\", \"id\": 4 }')",
+      "Bash(curl -s -X POST http://localhost:3000/api/admin/apis -H 'x-api-key: sk_2f4c30e1f6a928f7af84e599c294e81ac431cc8682fce6a3' -H 'Content-Type: application/json' -d '{ *)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\" http://localhost:5173/apis)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\" http://localhost:4173/apis)",
+      "Bash(curl -s http://localhost:5173/)",
+      "Bash(curl -s http://localhost:5173/src/views/dashboard/ApisPage.vue)",
+      "Bash(curl -s http://localhost:3000/api/admin/apis -H 'x-api-key: sk_2f4c30e1f6a928f7af84e599c294e81ac431cc8682fce6a3')"
     ],
     "additionalDirectories": [
       "/Users/mythchow/.claude/plans",

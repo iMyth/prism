@@ -171,6 +171,8 @@ export default class ApiRegistryService {
   _hasAccess(api, userRoles) {
     if (!api.roles || api.roles.length === 0) return true;
     if (!userRoles || userRoles.length === 0) return false;
+    // admin role has access to all tools
+    if (userRoles.includes('admin')) return true;
     return api.roles.some((r) => userRoles.includes(r));
   }
 
