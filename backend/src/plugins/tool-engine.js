@@ -4,10 +4,17 @@
 import fp from 'fastify-plugin';
 import { ToolEngine } from '../services/tool-engine.js';
 
-export default fp(async (fastify) => {
-  const engine = new ToolEngine(fastify);
-  await engine.init();
-  await engine.load();
+export default fp(
+  async (fastify) => {
+    const engine = new ToolEngine(fastify);
 
-  fastify.decorate('toolEngine', engine);
-});
+    // Defer init/load to onReady so all DB plugins are fully connected
+    fastify.addHook('onReady', async () => {
+      await engine.init();
+      await engine.load();
+    });
+
+    fastify.decorate('toolEngine', engine);
+  },
+  { dependencies: ['mongo'] },
+);

@@ -14,6 +14,28 @@ const fastify = Fastify({ logger: { level: logLevel } });
 
 await fastify.register(app);
 
+// Graceful shutdown
+const signals = ['SIGINT', 'SIGTERM'];
+let isShuttingDown = false;
+
+for (const signal of signals) {
+  process.on(signal, async () => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+
+    fastify.log.info(`Received ${signal}, shutting down gracefully...`);
+
+    try {
+      await fastify.close();
+      fastify.log.info('Server closed');
+      process.exit(0);
+    } catch (err) {
+      fastify.log.error({ err }, 'Error during shutdown');
+      process.exit(1);
+    }
+  });
+}
+
 try {
   await fastify.listen({ port, host });
 } catch (err) {

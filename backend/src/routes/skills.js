@@ -3,8 +3,10 @@ import SkillsSync from '../services/skills-sync.js';
 export default async function skillsRoutes(fastify) {
   const skillsSync = new SkillsSync(fastify);
 
-  // Initialize on startup
-  await skillsSync.init();
+  // Defer init to onReady so MongoDB is guaranteed connected
+  fastify.addHook('onReady', async () => {
+    await skillsSync.init();
+  });
 
   // Expose on fastify instance
   fastify.decorate('skillsSync', skillsSync);

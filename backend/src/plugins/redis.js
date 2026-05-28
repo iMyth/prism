@@ -13,4 +13,4 @@ export default fp(async (fastify, opts) => {
   fastify.addHook('onClose', async () => {
     await redis.quit();
   });
-});
+}, { name: 'redis' });

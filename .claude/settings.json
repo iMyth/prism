@@ -143,7 +143,8 @@
       "Bash(chmod +x /tmp/test2.sh)",
       "Bash(/tmp/test2.sh)",
       "Bash(chmod +x /Users/mythchow/Desktop/sunda/ai/platform/backend/test-legacy-tools.sh)",
-      "Bash(/Users/mythchow/Desktop/sunda/ai/platform/backend/test-legacy-tools.sh)"
+      "Bash(/Users/mythchow/Desktop/sunda/ai/platform/backend/test-legacy-tools.sh)",
+      "Bash(docker-compose up *)"
     ],
     "additionalDirectories": [
       "/Users/mythchow/.claude/plans",

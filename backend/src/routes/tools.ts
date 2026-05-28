@@ -14,7 +14,7 @@ export default async function toolsRoutes(fastify: FastifyInstance) {
 
   /** Import an OpenAPI spec. */
   fastify.post('/api/tools/import', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     schema: {
       body: {
         type: 'object',
@@ -62,7 +62,7 @@ export default async function toolsRoutes(fastify: FastifyInstance) {
 
   /** List all imported specs. */
   fastify.get('/api/tools', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async () => {
       const specs = await engine().list();
       return specs.map((s) => ({
@@ -85,7 +85,7 @@ export default async function toolsRoutes(fastify: FastifyInstance) {
 
   /** Get a specific spec. */
   fastify.get('/api/tools/:name', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request, reply) => {
       const { name } = request.params as { name: string };
       const spec = await engine().get(name);
@@ -98,7 +98,7 @@ export default async function toolsRoutes(fastify: FastifyInstance) {
 
   /** Remove a spec. */
   fastify.delete('/api/tools/:name', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
     handler: async (request, reply) => {
       const { name } = request.params as { name: string };
       const removed = await engine().remove(name);

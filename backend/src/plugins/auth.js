@@ -1,4 +1,5 @@
 import fp from 'fastify-plugin';
+import { ObjectId } from 'mongodb';
 
 export default fp(async (fastify, opts) => {
   /**
@@ -17,11 +18,16 @@ export default fp(async (fastify, opts) => {
       return reply.code(403).send({ error: 'Invalid API key' });
     }
 
-    const user = JSON.parse(key);
+    let user;
+    try {
+      user = JSON.parse(key);
+    } catch (err) {
+      fastify.log.error(`[Auth] corrupted Redis key data: ${err.message}`);
+      return reply.code(403).send({ error: 'Invalid API key data' });
+    }
 
     // Check if key is revoked (for scoped keys stored in MongoDB)
     if (user.id?.startsWith('key:')) {
-      const { ObjectId } = await import('mongodb');
       const docId = user.id.replace('key:', '');
       const doc = await fastify.mongo.collection('api_keys').findOne(
         { _id: new ObjectId(docId) },
@@ -40,8 +46,9 @@ export default fp(async (fastify, opts) => {
     }
 
     // Ensure scopes exist (backward compat with old session keys)
+    // Default to minimal permissions — no admin, no LLM proxy, no API access
     if (!user.scopes) {
-      user.scopes = { apis: ['*'], llm_proxy: true, admin: true };
+      user.scopes = { apis: [], llm_proxy: false, admin: false };
     }
     if (!user.type) {
       user.type = 'session';

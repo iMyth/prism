@@ -12,4 +12,4 @@ export default fp(async (fastify, opts) => {
   fastify.addHook('onClose', async () => {
     await client.close();
   });
-});
+}, { name: 'mongo' });

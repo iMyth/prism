@@ -9,6 +9,9 @@ import type RateLimiterService from '../services/rate-limiter.js';
 import type AuditLoggerService from '../services/audit-logger.js';
 import type ApiRegistryService from '../services/api-registry.js';
 import type ApiExecutorService from '../services/api-executor.js';
+import type ApiKeysService from '../services/api-keys.js';
+import type SkillsSync from '../services/skills-sync.js';
+import type CircuitBreakerManager from '../services/circuit-breaker-manager.js';
 import type { ToolEngine } from '../services/tool-engine.js';
 
 declare module 'fastify' {
@@ -19,8 +22,12 @@ declare module 'fastify' {
     auditLogger: AuditLoggerService;
     apiRegistry: ApiRegistryService;
     apiExecutor: ApiExecutorService;
+    apiKeys: ApiKeysService;
+    skillsSync: SkillsSync;
+    circuitBreaker: CircuitBreakerManager;
     toolEngine: ToolEngine;
     authenticate: (request: any, reply: any) => Promise<void>;
+    requireAdmin: (request: any, reply: any) => Promise<void>;
   }
 }
 

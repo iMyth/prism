@@ -3,6 +3,15 @@ import TokenStatsService from '../services/token-stats.js';
 export default async function statsRoutes(fastify) {
   const tokenStats = new TokenStatsService(fastify);
 
+  // Create indexes for chat_history collection
+  fastify.addHook('onReady', async () => {
+    const col = fastify.mongo.collection('chat_history');
+    await col.createIndex({ session_id: 1 }, { unique: true });
+    await col.createIndex({ updated_at: -1 });
+    await col.createIndex({ user: 1 });
+    await col.createIndex({ title: 'text', 'messages.content': 'text' });
+  });
+
   // GET /api/stats/tokens — current user's token usage summary
   fastify.get('/api/stats/tokens', {
     preHandler: [fastify.authenticate],
@@ -103,7 +112,7 @@ export default async function statsRoutes(fastify) {
   // GET /api/chat-history/:sessionId — full conversation detail
   fastify.get('/api/chat-history/:sessionId', {
     preHandler: [fastify.authenticate, fastify.requireAdmin],
-    handler: async (request) => {
+    handler: async (request, reply) => {
       const col = fastify.mongo.collection('chat_history');
       const session = await col.findOne(
         { session_id: request.params.sessionId },
