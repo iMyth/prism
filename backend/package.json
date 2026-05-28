@@ -4,26 +4,42 @@
   "private": true,
   "description": "Enterprise AI Gateway — lightweight transparent proxy",
   "type": "module",
-  "main": "src/app.js",
+  "main": "src/boot.js",
   "scripts": {
-    "dev": "fastify start -c fastify.config.cjs -l info src/app.js",
-    "start": "fastify start -c fastify.config.cjs -l info src/app.js",
-    "lint": "eslint src/"
+    "dev": "tsx watch src/boot.js",
+    "start": "node src/boot.js",
+    "build": "tsc",
+    "start:prod": "node dist/boot.js",
+    "lint": "eslint src/",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^3.0.65",
     "@fastify/autoload": "^6.0.0",
-    "@fastify/cli": "^5.0.0",
     "@fastify/cors": "^10.0.0",
     "@fastify/sensible": "^6.0.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/sdk-node": "^0.218.0",
+    "@opentelemetry/sdk-trace-base": "^2.7.1",
+    "@opentelemetry/sdk-trace-node": "^2.7.1",
     "accesscontrol": "^2.2.1",
+    "ai": "^6.0.191",
+    "dotenv": "^17.4.2",
     "fastify": "^5.0.0",
     "fastify-plugin": "^5.0.0",
+    "langfuse-vercel": "^3.38.20",
     "mongodb": "^6.12.0",
+    "openapi-zod-client": "^1.18.3",
     "opossum": "^8.3.0",
     "pino-pretty": "^13.0.0",
-    "redis": "^4.7.0"
+    "redis": "^4.7.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
-    "eslint": "^9.17.0"
+    "@types/node": "^22.0.0",
+    "eslint": "^9.17.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
   }
 }

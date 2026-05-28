@@ -1,45 +1,143 @@
-这是一份为你的企业内部 AI 统一网关设计的 MVP 技术规格说明书 (Spec)。你可以根据此结构初始化项目。
-1. 系统概览
-• 后端：Node.js + Fastify (高性能 Web 框架)
-• 前端：Vue3 + Naive UI (简约管理后台)
-• 数据存储：MongoDB (审计日志、Skill 配置) + Redis (速率限制、Token 统计)
-• 核心引擎：LiteLLM Proxy (模型统一网关)
-2. 目录结构设计 (推荐)
-/ai-gateway-project
-├── /backend
-│   ├── /src
-│   │   ├── /plugins       # Fastify 插件 (auth, mongo, redis)
-│   │   ├── /routes        # API 路由 (/v1/chat, /skills, /admin)
-│   │   ├── /services      # 业务逻辑 (dlp, mcp-client, logger)
-│   │   ├── /middleware    # 安全拦截器 (dlp-interceptor, auth-guard)
-│   │   └── app.js         # 入口配置
-│   ├── .env               # 环境变量 (DLP_ENDPOINT, MONGO_URI)
-│   └── package.json
-├── /frontend
-│   ├── /src
-│   │   ├── /api           # axios 请求封装
-│   │   ├── /components    # SkillCard, PermissionSelector
-│   │   └── /views         # Dashboard.vue (技能列表)
-│   └── package.json
-└── README.md
+Enterprise AI Infrastructure: Specification Document
+Code-Name: Project Iris-Gateway
+Target Runtime: Node.js 22+ (TypeScript)
+Core Stack: @ai-sdk/provider-utils, @modelcontextprotocol/sdk, fastify
+1. System Overview & Architecture
+Project Iris-Gateway is a unified, secure, and self-describing enterprise AI API proxy layer. It avoids third-party managed infrastructure, shifting logic to an embedded Node.js pipeline.
+High-Level Blueprint
+[Internal Consumers] 
+       │
+       ▼ (HTTPS / OpenAI SDK)
+┌────────────────────────────────────────────────────────────────────────┐
+│ IRIS-GATEWAY (Node.js / Fastify Core)                                  │
+│                                                                        │
+│ ┌──────────────────────────┐      ┌──────────────────────────────────┐ │
+│ │  Auth & Rate Limiter     │ ◄───►│ Key-Pool & Quota DB              │ │
+│ └────────────┬─────────────┘      └──────────────────────────────────┘ │
+│              │                                                         │
+│              ▼                                                         │
+│ ┌──────────────────────────┐      ┌──────────────────────────────────┐ │
+│ │  DLP Ingress Filter      │ ◄───►│ Local DLP Sidecar (Qwen2.5-3B)   │ │
+│ └────────────┬─────────────┘      └──────────────────────────────────┘ │
+│              │                                                         │
+│              ▼ (Vercel AI SDK Core Execution Pipeline)                  │
+│ ┌──────────────────────────┐                                           │
+│ │  Agent Orchestrator      │ ◄───► [Dynamic MCP Tool discovery Router] │
+│ └────────────┬─────────────┘                      ▲                    │
+│              │                                    │ (MCP Protocol)     │
+└──────────────┼────────────────────────────────────┼────────────────────┘
+               ▼ (Upstream Forwarding)              │
+    [External Providers (DeepSeek/Anthropic)] ──────┘ [Internal Business API]
 
-3. 关键接口与功能 Spec
-A. 后端核心路由 (Fastify)
-• POST /v1/chat/completions: 对外统一接口。 • 执行顺序：Auth -> DLP Check (Sync) -> Audit Log (Async) -> LiteLLM Proxy。
-• GET /api/skills: 获取当前启用的 Skills 列表。
-• POST /api/admin/skills: 注册新的 MCP Server (触发连通性探针)。
-B. DLP 拦截器 Spec
-• 输入：req.body.messages
-• 逻辑： • 检查 process.env.ENABLE_DLP。 • 封装 Opossum 熔断器，调用 http://qwen-dlp-service/check。 • 失败策略：任何超时或 API 错误直接 403 Forbidden。
-• 审计：无论拦截与否，记录 timestamp, user, model, input_len, status 到 MongoDB。
-C. Skill 管理 (MCP Registry)
-• 存储格式 (MongoDB)： {   "name": "string",   "url": "string",    "status": "online/offline",   "roles": ["admin", "developer"],   "last_probed": "timestamp" }
-4. 协作逻辑流程图
-5. MVP 开发优先级 (Roadmap)
-1. 阶段一：基础设施 • 初始化 Fastify + MongoDB 连接。 • 跑通 LiteLLM Proxy 的接口代理，实现 /v1/chat/completions 到外部模型的转发。
-2. 阶段二：安全与管控 • 实现 DLP 同步拦截器 (引入 opossum 熔断)。 • 集成 accesscontrol 进行角色校验。
-3. 阶段三：管理后台与审计 • 开发 Vue3 简约版管理列表，实现 Skills 的 CRUD。 • 完善 MongoDB 的 onResponse 异步审计日志。
-给你的行动建议
-在开始代码初始化前，请确认：
-1. 环境变量文件 (.env) 是否已包含所有服务的访问地址？
-2. DLP 服务 的 API 定义是否已定稿（传入 messages 数组还是整段文本）？
+Key Architectural Decisions
+1. No External SaaS Dependencies: The gateway runs on internal infrastructure.
+2. Embedded Logic over Service Mesh: Standardizing on Node.js using Vercel's Open Source ai ecosystem as an orchestration framework, skipping decoupled proxies like One API to remove unnecessary network hops.
+3. Data Protection First: Data Loss Prevention (DLP) occurs before any payload touches the orchestration engine or out-of-network pipelines.
+2. Technical Specifications & Components
+Component A: The Protocol Adapter & Ingress Layer
+• Protocol Target: 100% compliance with POST /v1/chat/completions schema.
+• Stream Handling: Server-Sent Events (SSE) stream pass-through.
+• Multi-Tenant Tracking: Ingress hooks extract X-Company-Tenant-ID or JWT payloads and bind them to the asynchronous execution context via AsyncLocalStorage.
+Component B: Pre-Flight DLP Pipeline (Safety Gate)
+Every user prompt passes through a two-tiered interceptor inside a custom implementation of wrapLanguageModel.
+// Architectural Rule: No prompt touches external APIs before passing this gate.
+export interface DlpResult {
+  isSafe: boolean;
+  reason?: string;
+  maskedPrompt: string;
+}
+
+• Tier 1 (Regex/Aho-Corasick): High-speed scanning for strict patterns (e.g., matching corporate SSH keys, database credentials, specific identity formats).
+• Tier 2 (Semantic LLM Probe): Asynchronous micro-call to a locally hosted Qwen2.5-3B-Instruct model. The prompt is wrapped in a strict system instruction returning a binary evaluation or risk vector.
+Component C: The Dynamic MCP Tool Registry & Schema Factory
+Instead of hardcoding tools, Iris-Gateway features an automated Tooling Engine that converts internal OpenAPI endpoints into operational Model Context Protocol (MCP) handlers.
+1. Discovery Loop: On boot, the gateway parses registered Swagger/OpenAPI endpoints.
+2. Schema Translation: Converts JSON-Schema definitions derived from Swagger directly into zod runtime validation objects.
+3. Execution Routing: When the orchestrator selects a tool, the invocation wraps into an out-of-band JSON-RPC message over the internal MCP transport layer back to the targeted internal service.
+3. Data Flow & Execution Lifecycles
+Complete Chat Request Lifecycle
+1. Ingress: Internal Client issues a standard chat block via OpenAI SDK to Iris-Gateway.
+2. Context Binding: Gateway processes Auth tokens and sets up the resource tracking metrics.
+3. DLP Inspection: Prompt text is sanitized via local Sidecar model. If violation triggers, pipeline immediately faults out with a 403-SecurityViolation JSON format message without billing upstream providers.
+4. Resolution Loop (Agentic Flow): • Prompt enters Vercel AI SDK streamText mechanism. • Model requests internal resource lookup -> Triggers registered MCP Client handler -> Fetches internal business data -> Appends to context.
+5. Egress Tracking: When onFinish() executes, the accumulated usage metrics (promptTokens, completionTokens) are decoupled from the response object and batched into the storage collector.
+4. UI Capabilities & Client Integration Specs
+To enable Zero-Glue-Code Remote Tool UI generation, the gateway outputs metadata mappings natively understood by client UI structures.
+The Self-Describing Tool Protocol
+When an Agent decides to trigger an action requiring user-confirmation or interaction, it pauses and yields the precise toolCalls specification downstream.
+{
+  "id": "call_mcp_confirm_transfer_01",
+  "type": "function",
+  "function": {
+    "name": "corporate_transfer_tool",
+    "arguments": {
+      "target_account": "ACC-99812",
+      "amount": 50000,
+      "currency": "USD"
+    }
+  },
+  "meta": {
+    "requires_explicit_user_interaction": true,
+    "ui_schema_hint": "form-dialog"
+  }
+}
+
+UI Execution Pattern
+Clients consume this payload and map the schema fields natively using utility suites like react-jsonschema-form. The layout dynamically builds inputs matching the target contract specifications. Once confirmed, the structure fires back the exact execution feedback into the active system loop.
+5. Claude Code Implementation Blueprints
+Claude: Use these code templates as structural anchors for the system implementation.
+Interface Definition: The Core Gateway Interceptor
+import { Experimental_LanguageModelV1Middleware, wrapLanguageModel } from 'ai';
+
+export const createSecurityMiddleware = (dlpEndpoint: string): Experimental_LanguageModelV1Middleware => {
+  return {
+    wrapGenerateText: async ({ params, model }) => {
+      const sanitized = await callLocalDlpProcessor(dlpEndpoint, params.prompt);
+      if (!sanitized.isSafe) {
+        throw new Error(`Security Exception: Inbound payload violated DLP policies. Reason: ${sanitized.reason}`);
+      }
+      params.prompt = sanitized.maskedPrompt;
+      return model.doGenerateText(params);
+    },
+    wrapStreamText: async ({ params, model }) => {
+      const sanitized = await callLocalDlpProcessor(dlpEndpoint, params.prompt);
+      if (!sanitized.isSafe) {
+        throw new Error(`Security Exception: Inbound payload violated DLP policies. Reason: ${sanitized.reason}`);
+      }
+      params.prompt = sanitized.maskedPrompt;
+      return model.doStreamText(params);
+    }
+  };
+};
+
+Telemetry & Accounting Interceptor
+import { streamText } from 'ai';
+
+// Inside the Fastify request route controller
+async function handleChatCompletions(request, reply) {
+  const tenantId = request.headers['x-company-tenant-id'];
+
+  const result = await streamText({
+    model: wrapLanguageModel({ model: selectedUpstreamModel, middleware: securityMiddleware }),
+    messages: request.body.messages,
+    tools: currentMcpRegistry.getActiveToolsForTenant(tenantId),
+    onFinish: async ({ usage }) => {
+      // Async emission to persistence architecture - No blockage to client streaming latency
+      await metricsStore.logTokenUsage({
+        tenantId,
+        model: request.body.model,
+        promptTokens: usage.promptTokens,
+        completionTokens: usage.completionTokens,
+        timestamp: new Date()
+      });
+    }
+  });
+
+  return reply.send(result.toAIStreamResponse());
+}
+
+6. Verification & Validation Metrics
+Claude, ensure your generated codebase tests meet these specific runtime standards:
+• Latency Overhead Check: The pre-flight local DLP execution layer overhead must stay under 80\text{ms} when evaluated against a standard 200-token verification prompt array.
+• Schema Integrity Validation: The OpenAPI-to-Zod adapter must handle deep object trees, nested structural configurations, and dynamic string enumeration declarations without dropping validation constraints.
+• Token Isolation Validation: Confirm via isolated test suites that usage telemetry logs accurately link back to the originating consumer key payload under simulated multi-tenant traffic conditions.
