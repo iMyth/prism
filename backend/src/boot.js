@@ -10,7 +10,10 @@ const port = parseInt(process.env.PORT || '3000', 10);
 const host = process.env.HOST || '127.0.0.1';
 const logLevel = process.env.LOG_LEVEL || 'info';
 
-const fastify = Fastify({ logger: { level: logLevel } });
+const fastify = Fastify({
+  logger: { level: logLevel },
+  bodyLimit: 1048576, // 1 MB
+});
 
 await fastify.register(app);
 

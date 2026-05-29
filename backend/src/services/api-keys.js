@@ -29,9 +29,10 @@ export default class ApiKeysService {
    * @param {object} opts.scopes       - { apis: string[], llm_proxy: boolean, admin: boolean }
    * @param {number} [opts.expiresInDays] - null/0 = permanent
    * @param {string} opts.createdBy    - who created this key
+   * @param {string[]} [opts.defaultTools] - default gateway_tools for chat completions
    * @returns {Promise<{ key: string, doc: object }>} raw key (shown once) + metadata doc
    */
-  async create({ name, scopes, expiresInDays, createdBy }) {
+  async create({ name, scopes, expiresInDays, createdBy, defaultTools }) {
     if (!this.col) await this.init();
 
     // Generate key
@@ -66,6 +67,7 @@ export default class ApiKeysService {
       type: 'scoped',
       scopes: finalScopes,
       roles,
+      default_tools: defaultTools ?? [],
       created_by: createdBy || 'admin',
       created_at: now,
       expires_at: expiresAt,
@@ -82,6 +84,7 @@ export default class ApiKeysService {
       type: 'scoped',
       scopes: finalScopes,
       roles,
+      default_tools: defaultTools ?? [],
     };
 
     const redisCmd = redisTtl
@@ -135,6 +138,54 @@ export default class ApiKeysService {
 
     this.fastify.log.info(`[ApiKeys] revoked "${doc.name}" (${doc.key_preview})`);
     return { name: doc.name, key_preview: doc.key_preview };
+  }
+
+  /**
+   * Update API key metadata (name and/or default_tools).
+   * Updates both MongoDB and Redis to keep auth cache in sync.
+   */
+  async update(id, { name, defaultTools }) {
+    if (!this.col) await this.init();
+
+    const { ObjectId } = await import('mongodb');
+    const doc = await this.col.findOne({ _id: new ObjectId(id) });
+    if (!doc || doc.revoked) return null;
+
+    const updates = {};
+    if (name !== undefined) updates.name = name;
+    if (defaultTools !== undefined) updates.default_tools = defaultTools;
+
+    if (Object.keys(updates).length === 0) return doc;
+
+    await this.col.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: updates },
+    );
+
+    // Sync Redis cache
+    const redisKeys = await this._findRedisKeysByDocId(id);
+    for (const key of redisKeys) {
+      const val = await this.fastify.redis.get(key);
+      if (val) {
+        try {
+          const parsed = JSON.parse(val);
+          if (name !== undefined) parsed.name = name;
+          if (defaultTools !== undefined) parsed.default_tools = defaultTools;
+
+          const ttl = await this.fastify.redis.ttl(key);
+          if (ttl > 0) {
+            await this.fastify.redis.set(key, JSON.stringify(parsed), 'EX', ttl);
+          } else {
+            await this.fastify.redis.set(key, JSON.stringify(parsed));
+          }
+        } catch {
+          // Skip corrupted entries
+        }
+      }
+    }
+
+    this.fastify.log.info(`[ApiKeys] updated "${doc.name}" (${doc.key_preview}): ${Object.keys(updates).join(', ')}`);
+    return { ...doc, ...updates };
   }
 
   /**

@@ -22,16 +22,18 @@ export default async function keyRoutes(fastify) {
             },
           },
           expiresInDays: { type: 'integer', minimum: 0, maximum: 3650 },
+          default_tools: { type: 'array', items: { type: 'string' } },
         },
       },
     },
     handler: async (request) => {
-      const { name, scopes, expiresInDays } = request.body;
+      const { name, scopes, expiresInDays, default_tools } = request.body;
       const result = await fastify.apiKeys.create({
         name,
         scopes,
         expiresInDays: expiresInDays || null,
         createdBy: request.user.id,
+        defaultTools: default_tools,
       });
 
       return {
@@ -51,6 +53,30 @@ export default async function keyRoutes(fastify) {
         ...k,
         _id: k._id.toString(),
       }));
+    },
+  });
+
+  // PATCH /api/keys/:id — update API key name or default_tools
+  fastify.patch('/api/keys/:id', {
+    preHandler: [fastify.authenticate, fastify.requireAdmin],
+    schema: {
+      body: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', minLength: 1, maxLength: 200 },
+          default_tools: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
+    handler: async (request, reply) => {
+      const result = await fastify.apiKeys.update(request.params.id, {
+        name: request.body.name,
+        defaultTools: request.body.default_tools,
+      });
+      if (!result) {
+        return reply.code(404).send({ error: 'API key not found' });
+      }
+      return { message: 'API key updated', ...result };
     },
   });
 

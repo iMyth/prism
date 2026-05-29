@@ -144,7 +144,10 @@
       "Bash(/tmp/test2.sh)",
       "Bash(chmod +x /Users/mythchow/Desktop/sunda/ai/platform/backend/test-legacy-tools.sh)",
       "Bash(/Users/mythchow/Desktop/sunda/ai/platform/backend/test-legacy-tools.sh)",
-      "Bash(docker-compose up *)"
+      "Bash(docker-compose up *)",
+      "Bash(git -C /Users/mythchow/Desktop/sunda/ai/platform log --oneline -20)",
+      "Bash(git -C /Users/mythchow/Desktop/sunda/ai/platform ls-files --others --cached --exclude-standard)",
+      "Bash(git -C /Users/mythchow/Desktop/sunda/ai/platform log --all --oneline -- \"backend/.env\")"
     ],
     "additionalDirectories": [
       "/Users/mythchow/.claude/plans",

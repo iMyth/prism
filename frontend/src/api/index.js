@@ -33,12 +33,16 @@ export const testApi = (name, data) => api.post(`/admin/apis/${name}/test`, data
 export const getMcpTools = () => api.get('/mcp/tools');
 export const callMcpTool = (data) => api.post('/mcp/call', data, { timeout: 60000 });
 
+// OpenAPI Tools (ToolEngine)
+export const getTools = () => api.get('/tools');
+
 // Audit Logs
 export const getAuditLogs = (params) => api.get('/admin/audit', { params });
 
 // API Keys (scoped key management)
 export const getApiKeys = () => api.get('/keys');
 export const createApiKey = (data) => api.post('/keys', data);
+export const updateApiKey = (id, data) => api.patch(`/keys/${id}`, data);
 export const revokeApiKey = (id) => api.delete(`/keys/${id}`);
 
 // Stats

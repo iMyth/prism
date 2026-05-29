@@ -124,6 +124,71 @@ export default async function apiRoutes(fastify) {
   // PUT /api/admin/apis/:name - update API definition
   fastify.put('/api/admin/apis/:name', {
     preHandler: [fastify.authenticate, fastify.requireAdmin],
+    schema: {
+      body: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          display_name: { type: 'string', minLength: 1, maxLength: 200 },
+          description: { type: 'string', minLength: 1, maxLength: 1000 },
+          endpoint: {
+            type: 'object',
+            properties: {
+              url: { type: 'string' },
+              method: { type: 'string', enum: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] },
+              timeout: { type: 'integer', minimum: 1000, maximum: 120000 },
+            },
+          },
+          auth: {
+            type: 'object',
+            properties: {
+              type: { type: 'string', enum: ['none', 'api_key', 'bearer', 'basic', 'custom_header'] },
+              config: { type: 'object' },
+            },
+          },
+          parameters: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['name', 'in'],
+              properties: {
+                name: { type: 'string' },
+                in: { type: 'string', enum: ['path', 'query', 'body', 'header', 'file'] },
+                required: { type: 'boolean' },
+                description: { type: 'string' },
+                schema: { type: 'object' },
+              },
+            },
+          },
+          response: {
+            type: 'object',
+            properties: {
+              content_type: { type: 'string' },
+              extract: { type: 'string' },
+              error_mapping: { type: 'object' },
+            },
+          },
+          rate_limit: {
+            type: 'object',
+            properties: {
+              requests_per_minute: { type: 'integer', minimum: 0 },
+              requests_per_day: { type: 'integer', minimum: 0 },
+            },
+          },
+          circuit_breaker: {
+            type: 'object',
+            properties: {
+              failure_threshold: { type: 'integer', minimum: 1, maximum: 100 },
+              recovery_timeout: { type: 'integer', minimum: 5000, maximum: 300000 },
+            },
+          },
+          roles: { type: 'array', items: { type: 'string' } },
+          tags: { type: 'array', items: { type: 'string' } },
+          category: { type: 'string' },
+          status: { type: 'string', enum: ['active', 'inactive'] },
+        },
+      },
+    },
     handler: async (request, reply) => {
       const updated = await registry().update(request.params.name, request.body);
       if (!updated) return reply.code(404).send({ error: 'API not found' });
