@@ -25,5 +25,6 @@ export default async function app(fastify, opts) {
 
   fastify.register(AutoLoad, {
     dir: path.join(__dirname, 'routes'),
+    ignoreFilter: (path) => path.includes('__tests__'),
   });
 }
