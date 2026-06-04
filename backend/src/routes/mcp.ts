@@ -140,18 +140,28 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
       if (sessionId && transports.has(sessionId)) {
         // Existing session — route to its transport
         const transport = transports.get(sessionId)!;
+        reply.hijack();
         await transport.handleRequest(request.raw, reply.raw, request.body as any);
         return reply;
       }
 
-      // New session — create server + transport
+      // If client sends a session ID we don't know about, reject
+      if (sessionId && !transports.has(sessionId)) {
+        return reply.code(400).send({
+          jsonrpc: '2.0',
+          error: { code: -32000, message: 'Bad Request: Server not initialized' },
+          id: null,
+        });
+      }
+
+      // New session (no session ID header) — create server + transport
       const mcpServer = createMcpServer(userScopes, userRoles);
 
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => crypto.randomUUID(),
       });
 
-      // Track session
+      // Track session cleanup
       transport.onclose = () => {
         const sid = transport.sessionId;
         if (sid) {
@@ -162,13 +172,16 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
 
       await mcpServer.connect(transport);
 
+      // handleRequest will process the initialize message and assign sessionId
+      reply.hijack();
+      await transport.handleRequest(request.raw, reply.raw, request.body as any);
+
+      // Store transport AFTER handleRequest so sessionId is set
       if (transport.sessionId) {
         transports.set(transport.sessionId, transport);
         fastify.log.info(`[MCP] new session ${transport.sessionId} for user ${request.user?.id}`);
       }
 
-      reply.hijack();
-      await transport.handleRequest(request.raw, reply.raw, request.body as any);
       return reply;
     },
   });

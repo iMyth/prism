@@ -57,12 +57,12 @@ describe('buildInputSchema', () => {
     expect(result.properties.count).toEqual({ type: 'integer', minimum: 1, maximum: 100 });
   });
 
-  it('handles parameter with no schema (defaults to empty object)', () => {
+  it('handles parameter with no schema (defaults to string type)', () => {
     const params = [
       { name: 'data', in: 'body' },
     ];
     const result = buildInputSchema(params);
-    expect(result.properties.data).toEqual({});
+    expect(result.properties.data).toEqual({ type: 'string' });
   });
 
   it('handles mix of required and optional parameters', () => {

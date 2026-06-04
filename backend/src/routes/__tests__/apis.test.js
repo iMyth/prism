@@ -134,7 +134,7 @@ describe('Admin API CRUD routes', () => {
       expect(body.name).toBe('test_api');
       expect(body.api).toBeDefined();
       expect(mockRegistry.register).toHaveBeenCalledWith(
-        validApiPayload,
+        { ...validApiPayload, namespace: 'default' },
         'test-user',
       );
     });

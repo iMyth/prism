@@ -244,6 +244,7 @@ describe('ApiRegistryService', () => {
         description: 'Dev API',
         inputSchema: { type: 'object' },
         source: 'api',
+        namespace: 'default',
         tags: ['dev'],
         category: 'tools',
       });
