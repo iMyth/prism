@@ -1,0 +1,47 @@
+version: '3.8'
+
+# SIT 环境 — 单容器应用（前后端合并）+ 基础设施
+
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-admin123}
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+
+  gateway:
+    image: ${REGISTRY:-registry.yourcompany.com}/ai-gateway:${IMAGE_TAG:-sit-latest}
+    build:
+      context: ../../
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+      - redis
+    ports:
+      - '3000:3000'
+    env_file:
+      - .env
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:3000/api/health']
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  mongo_data:
+  redis_data:
