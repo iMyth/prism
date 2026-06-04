@@ -9,6 +9,7 @@ import { buildInputSchema } from '../lib/schema-builder.js';
 const COLLECTION = 'registered_apis';
 
 const NAME_PATTERN = /^[a-z][a-z0-9_]{1,63}$/;
+const NAMESPACE_PATTERN = /^[a-z][a-z0-9_-]{0,63}$/;
 
 export default class ApiRegistryService {
   constructor(fastify) {
@@ -21,6 +22,7 @@ export default class ApiRegistryService {
   async init() {
     this.col = this.fastify.mongo.collection(COLLECTION);
     await this.col.createIndex({ name: 1 }, { unique: true });
+    await this.col.createIndex({ namespace: 1 });
     await this.col.createIndex({ status: 1 });
     await this.col.createIndex({ tags: 1 });
   }
@@ -46,18 +48,28 @@ export default class ApiRegistryService {
       throw new Error('Invalid name: must match ^[a-z][a-z0-9_]{1,63}$');
     }
 
-    // Build input_schema from parameters
-    const input_schema = buildInputSchema(definition.parameters || []);
+    // Validate namespace if provided
+    const namespace = definition.namespace || 'default';
+    if (!NAMESPACE_PATTERN.test(namespace)) {
+      throw new Error('Invalid namespace: must match ^[a-z][a-z0-9_-]{0,63}$');
+    }
+
+    // Build input_schema: from raw schema (if provided) or from parameters array
+    const input_schema = definition.input_schema
+      ? buildInputSchema(definition.input_schema)
+      : buildInputSchema(definition.parameters || []);
 
     const now = new Date().toISOString();
     const { created_at, ...setFields } = {
       name: definition.name,
+      namespace,
       display_name: definition.display_name || definition.name,
       description: definition.description || '',
       endpoint: {
         url: definition.endpoint.url,
         method: (definition.endpoint.method || 'GET').toUpperCase(),
         timeout: definition.endpoint.timeout || 30000,
+        content_type: definition.endpoint.content_type || 'application/json',
       },
       auth: definition.auth || { type: 'none', config: {} },
       parameters: definition.parameters || [],
@@ -91,13 +103,14 @@ export default class ApiRegistryService {
   }
 
   /** List APIs with optional filters */
-  async list({ status, tag, category } = {}) {
+  async list({ status, tag, category, namespace } = {}) {
     if (!this.col) await this.init();
 
     const query = {};
     if (status) query.status = status;
     if (tag) query.tags = tag;
     if (category) query.category = category;
+    if (namespace) query.namespace = namespace;
 
     return this.col.find(query).sort({ updated_at: -1 }).toArray();
   }
@@ -117,8 +130,10 @@ export default class ApiRegistryService {
 
     const merged = { ...existing, ...patch, name }; // name is immutable
 
-    // Rebuild input_schema if parameters changed
-    if (patch.parameters) {
+    // Rebuild input_schema if parameters or input_schema changed
+    if (patch.input_schema) {
+      merged.input_schema = buildInputSchema(patch.input_schema);
+    } else if (patch.parameters) {
       merged.input_schema = buildInputSchema(patch.parameters);
     }
 
@@ -151,11 +166,14 @@ export default class ApiRegistryService {
     const tools = [];
     for (const [, api] of this.apis) {
       if (this._hasAccess(api, userRoles)) {
+        const ns = api.namespace || 'default';
+        const qualifiedName = ns === 'default' ? api.name : `${ns}.${api.name}`;
         tools.push({
-          name: api.name,
+          name: qualifiedName,
           description: api.description,
           inputSchema: api.input_schema,
           source: 'api',
+          namespace: ns,
           tags: api.tags,
           category: api.category,
         });
@@ -164,9 +182,27 @@ export default class ApiRegistryService {
     return tools;
   }
 
-  /** Check if a tool name belongs to a registered API */
+  /** Check if a tool name belongs to a registered API (supports namespaced names) */
   isApiTool(toolName) {
-    return this.apis.has(toolName);
+    if (this.apis.has(toolName)) return true;
+    // Check namespaced: "namespace.name" → lookup by raw name
+    const dotIdx = toolName.indexOf('.');
+    if (dotIdx > 0) {
+      const rawName = toolName.slice(dotIdx + 1);
+      return this.apis.has(rawName);
+    }
+    return false;
+  }
+
+  /** Resolve a possibly namespaced tool name to the raw API name */
+  resolveToolName(toolName) {
+    if (this.apis.has(toolName)) return toolName;
+    const dotIdx = toolName.indexOf('.');
+    if (dotIdx > 0) {
+      const rawName = toolName.slice(dotIdx + 1);
+      if (this.apis.has(rawName)) return rawName;
+    }
+    return null;
   }
 
   /** Check if user has access based on role intersection */

@@ -38,10 +38,12 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
     // Register legacy API tools
     const hasAllScopes = userScopes.includes('*');
     for (const [name, api] of registry().apis) {
-      if (!hasAllScopes && !userScopes.includes(name)) continue;
+      if (!hasAllScopes && !userScopes.includes(name) && !userScopes.includes(`${(api as any).namespace || 'default'}.*`)) continue;
       if (!registry()._hasAccess(api, userRoles)) continue;
 
       const def = api as any;
+      const ns = def.namespace || 'default';
+      const qualifiedName = ns === 'default' ? name : `${ns}.${name}`;
 
       // Build Zod schema from input_schema
       let zodSchema: Record<string, z.ZodTypeAny> = {};
@@ -61,9 +63,9 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
       }
 
       server.registerTool(
-        name,
+        qualifiedName,
         {
-          description: def.description || `API tool: ${name}`,
+          description: def.description || `API tool: ${qualifiedName}`,
           inputSchema: zodSchema,
         },
         async (args) => {
@@ -241,10 +243,13 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
     handler: async (request: FastifyRequest, reply: FastifyReply) => {
       const { tool, arguments: args = {} } = request.body as { tool: string; arguments?: Record<string, any> };
 
+      // Resolve namespaced tool name (e.g. "hr.get_employee" → "get_employee")
+      const resolvedName = registry().resolveToolName(tool);
+
       // Check legacy registry first
-      if (registry().isApiTool(tool)) {
+      if (resolvedName) {
         try {
-          const result = await executor().execute(tool, args, request.user);
+          const result = await executor().execute(resolvedName, args, request.user);
           return reply.send({ jsonrpc: '2.0', result });
         } catch (err: any) {
           return reply.code(502).send({ error: `Tool "${tool}" call failed: ${err.message}` });

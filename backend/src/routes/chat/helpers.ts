@@ -20,9 +20,12 @@ export function legacyToolsToToolSet(
   const hasAll = userScopes.includes('*');
 
   for (const [name, api] of registry.apis) {
-    if (!hasAll && !userScopes.includes(name)) continue;
+    if (!hasAll && !userScopes.includes(name) && !userScopes.includes(`${(api as any).namespace || 'default'}.*`)) continue;
 
     const def = api as any;
+    const ns = def.namespace || 'default';
+    const qualifiedName = ns === 'default' ? name : `${ns}.${name}`;
+
     let zodSchema: z.ZodType<any>;
     try {
       zodSchema = z.fromJSONSchema(def.input_schema || { type: 'object', properties: {} });
@@ -30,8 +33,8 @@ export function legacyToolsToToolSet(
       zodSchema = z.record(z.string(), z.any());
     }
 
-    result[name] = {
-      description: def.description || `Legacy tool: ${name}`,
+    result[qualifiedName] = {
+      description: def.description || `Legacy tool: ${qualifiedName}`,
       parameters: zodSchema,
       execute: async (args: any) => {
         return executor.execute(name, args, {

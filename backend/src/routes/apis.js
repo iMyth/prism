@@ -18,6 +18,7 @@ export default async function apiRoutes(fastify) {
           status: { type: 'string', enum: ['active', 'inactive'] },
           tag: { type: 'string' },
           category: { type: 'string' },
+          namespace: { type: 'string' },
         },
       },
     },
@@ -47,6 +48,7 @@ export default async function apiRoutes(fastify) {
         required: ['name', 'description', 'endpoint'],
         properties: {
           name: { type: 'string', pattern: '^[a-z][a-z0-9_]{1,63}$' },
+          namespace: { type: 'string', pattern: '^[a-z][a-z0-9_-]{0,63}$', default: 'default' },
           display_name: { type: 'string', minLength: 1, maxLength: 200 },
           description: { type: 'string', minLength: 1, maxLength: 1000 },
           endpoint: {
@@ -56,7 +58,12 @@ export default async function apiRoutes(fastify) {
               url: { type: 'string' },
               method: { type: 'string', enum: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] },
               timeout: { type: 'integer', minimum: 1000, maximum: 120000 },
+              content_type: { type: 'string', enum: ['application/json', 'multipart/form-data', 'application/x-www-form-urlencoded'] },
             },
+          },
+          input_schema: {
+            type: 'object',
+            description: 'Direct JSON Schema for tool parameters (alternative to parameters array)',
           },
           auth: {
             type: 'object',
@@ -137,7 +144,12 @@ export default async function apiRoutes(fastify) {
               url: { type: 'string' },
               method: { type: 'string', enum: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] },
               timeout: { type: 'integer', minimum: 1000, maximum: 120000 },
+              content_type: { type: 'string', enum: ['application/json', 'multipart/form-data', 'application/x-www-form-urlencoded'] },
             },
+          },
+          input_schema: {
+            type: 'object',
+            description: 'Direct JSON Schema for tool parameters (alternative to parameters array)',
           },
           auth: {
             type: 'object',
