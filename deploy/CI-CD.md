@@ -102,7 +102,7 @@ cp -r deploy/sit deploy/uat
 
 | Credential ID | 类型 | 说明 |
 |---------------|------|------|
-| `docker-registry-url` | Secret text | 镜像仓库地址，如 `registry.yourcompany.com` |
+| `docker-registry-url` | Secret text | 镜像仓库地址，如 `registry.twyfordtile.com` |
 | `docker-registry-creds` | Username/Password | 镜像仓库登录凭据 |
 | `deploy-host-sit` | Secret text | SIT 部署主机 IP |
 | `deploy-host-production` | Secret text | 生产部署主机 IP |
@@ -176,7 +176,7 @@ docker run -d \
   --network ai-gateway \
   -p 3000:3000 \
   --env-file /opt/ai-gateway/.env.backend \
-  registry.yourcompany.com/ai-gateway/backend:38-b7e4a2f
+  registry.twyfordtile.com/ai-gateway/backend:38-b7e4a2f
 ```
 
 ## 环境变量说明
