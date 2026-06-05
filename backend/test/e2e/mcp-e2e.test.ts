@@ -14,6 +14,7 @@
  * Or with env override:
  *   E2E_BASE_URL=http://localhost:3000 E2E_API_KEY=sk_xxx pnpm test -- test/e2e/mcp-e2e.test.ts
  */
+/// <reference types="node" />
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -108,7 +109,7 @@ describe('MCP E2E — Streamable HTTP', () => {
     const result = await client.callTool({
       name: 'nonexistent_tool_xyz',
       arguments: {},
-    });
+    }) as any;
 
     // MCP SDK returns isError: true for tool errors (not a protocol error)
     expect(result.isError).toBe(true);
@@ -132,7 +133,7 @@ describe('MCP E2E — Streamable HTTP', () => {
     const result = await client.callTool({
       name: tool.name,
       arguments: {},
-    });
+    }) as any;
 
     // Should get a valid MCP response (either success or tool-level error)
     expect(result).toBeDefined();
@@ -274,14 +275,14 @@ describe('MCP E2E — Tool Registration + Call Flow', () => {
     const result = await client.callTool({
       name: qualifiedName,
       arguments: { message: 'test' },
-    });
+    }) as any;
 
     // Should get a valid MCP response
     expect(result.content).toBeDefined();
     expect(result.content.length).toBeGreaterThan(0);
     expect(result.content[0].type).toBe('text');
 
-    const responseText = (result.content[0] as any).text;
+    const responseText = result.content[0].text;
 
     if (!result.isError) {
       // Our health endpoint returns {"status":"healthy",...}
@@ -298,12 +299,10 @@ describe('MCP E2E — Tool Registration + Call Flow', () => {
   it('should handle tool call with missing required params', async () => {
     const qualifiedName = `e2e-test.${TEST_API_NAME}`;
 
-    // Call without required 'message' param — should still work at protocol level
-    // (the upstream httpbin will just get an empty body)
     const result = await client.callTool({
       name: qualifiedName,
       arguments: {},
-    });
+    }) as any;
 
     // Should get a response (not a protocol error)
     expect(result.content).toBeDefined();
