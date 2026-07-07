@@ -1,6 +1,6 @@
 # CI/CD 部署指南
 
-本文档描述 AI Gateway 前后端的持续集成与持续部署流程。
+本文档描述 Prism 前后端的持续集成与持续部署流程。
 
 ## 目录结构
 
@@ -28,7 +28,7 @@ Dockerfile                       # 统一镜像（前端 dist + 后端 node）
 
 ```
 ┌────────────────────────────────┐
-│        ai-gateway:tag          │
+│        prism:tag          │
 │                                │
 │  node dist/boot.js             │
 │    ├─ /api/*  → Fastify 路由   │
@@ -82,11 +82,11 @@ cp -r deploy/sit deploy/uat
 1. 安装 Docker 20.10+
 2. 创建 Docker network：
    ```bash
-   docker network create ai-gateway
+   docker network create prism
    ```
 3. 创建配置目录：
    ```bash
-   mkdir -p /opt/ai-gateway
+   mkdir -p /opt/prism
    ```
 4. 确保 MongoDB 和 Redis 可从容器内访问
 
@@ -112,7 +112,7 @@ cp -r deploy/sit deploy/uat
 ## Pipeline 创建
 
 1. Jenkins → New Item → Pipeline
-2. 名称：`ai-gateway`
+2. 名称：`prism`
 3. Pipeline → Definition：Pipeline script from SCM
 4. SCM：Git → 填入仓库地址
 5. Script Path：`deploy/Jenkinsfile`
@@ -154,10 +154,10 @@ IMAGE_TAG=42-a3f2c1b docker compose up -d
 
 ```bash
 # 从项目根目录构建统一镜像
-docker build -t ai-gateway:dev .
+docker build -t prism:dev .
 
 # 运行（连接本地 Mongo/Redis）
-docker run -d -p 3000:3000 --env-file backend/.env ai-gateway:dev
+docker run -d -p 3000:3000 --env-file backend/.env prism:dev
 ```
 
 访问 `http://localhost:3000` 即可看到前端 + API 全部工作。
@@ -166,17 +166,17 @@ docker run -d -p 3000:3000 --env-file backend/.env ai-gateway:dev
 
 ```bash
 # 查看历史镜像
-docker images | grep ai-gateway
+docker images | grep prism
 
 # 回滚到指定版本
-docker stop ai-gateway-backend && docker rm ai-gateway-backend
+docker stop prism-backend && docker rm prism-backend
 docker run -d \
-  --name ai-gateway-backend \
+  --name prism-backend \
   --restart unless-stopped \
-  --network ai-gateway \
+  --network prism \
   -p 3000:3000 \
-  --env-file /opt/ai-gateway/.env.backend \
-  registry.twyfordtile.com/ai-gateway/backend:38-b7e4a2f
+  --env-file /opt/prism/.env.backend \
+  registry.twyfordtile.com/prism/backend:38-b7e4a2f
 ```
 
 ## 环境变量说明
@@ -213,7 +213,7 @@ Internet / Intranet
     │
     ▼ (port 3000, or behind LB/CDN on 80/443)
 ┌────────────────────────────────┐
-│     ai-gateway container       │
+│     prism container       │
 │                                │
 │  Fastify (node:3000)           │
 │    ├─ /api/*   → 业务路由       │
@@ -237,7 +237,7 @@ Internet / Intranet
 
 1. **Health endpoint**：`GET /api/health` 返回所有 checks 为 `ok`
 2. **Langfuse**：访问 Langfuse UI 确认 trace 数据正常流入
-3. **日志**：`docker logs ai-gateway-backend --tail 50` 确认无错误
+3. **日志**：`docker logs prism-backend --tail 50` 确认无错误
 4. **DLP**：发送测试敏感信息确认拦截正常
 
 ## 常见问题
@@ -246,7 +246,7 @@ Internet / Intranet
 A: Jenkins agent 配置 npm 镜像：在 Dockerfile 的 install 前加 `RUN pnpm config set registry https://registry.npmmirror.com`
 
 **Q: 前端部署后 API 请求 502？**
-A: 确认容器的 `public/` 目录存在 `index.html`，检查 `docker logs ai-gateway` 看是否有 static plugin 加载日志
+A: 确认容器的 `public/` 目录存在 `index.html`，检查 `docker logs prism` 看是否有 static plugin 加载日志
 
 **Q: 后端 Health Check 失败？**
 A: 检查 MongoDB 和 Redis 是否可达，确认 env 文件中的连接字符串正确

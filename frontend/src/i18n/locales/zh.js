@@ -34,14 +34,14 @@ export default {
   },
 
   login: {
-    title: 'AI Gateway',
+    title: 'Prism',
     subtitle: '企业 AI 管理控制台',
     username: '用户名',
     usernamePlaceholder: '请输入用户名',
     password: '密码',
     passwordPlaceholder: '请输入密码',
     signIn: '登录',
-    secured: '由 AI Gateway 提供安全保障',
+    secured: '由 Prism 提供安全保障',
     enterCredentials: '请输入用户名和密码',
     welcomeBack: '欢迎回来！',
   },
@@ -67,7 +67,7 @@ export default {
 
   overview: {
     title: '仪表盘概览',
-    desc: '监控 AI Gateway 使用情况与性能指标',
+    desc: '监控 Prism 使用情况与性能指标',
     dailyTokenUsage: '每日 Token 用量',
     last30Days: '最近 30 天明细',
     activeUsers: '活跃用户',
@@ -164,7 +164,7 @@ export default {
     title: 'DLP 内容审查',
     desc: '本地模型驱动的数据防泄漏 — 敏感内容检测与拦截',
     builtInEngine: '内置 DLP 引擎',
-    engineDesc: '每一个经过 AI Gateway 的请求都会被本地小语言模型扫描，检测潜在的数据泄漏。如果检测到敏感内容（PII、凭证、内部数据），请求将在到达上游 LLM 之前被拦截。',
+    engineDesc: '每一个经过 Prism 的请求都会被本地小语言模型扫描，检测潜在的数据泄漏。如果检测到敏感内容（PII、凭证、内部数据），请求将在到达上游 LLM 之前被拦截。',
     activeProtection: '主动防护',
     addsLatency: '会增加请求延迟',
     piiDetection: 'PII 检测',

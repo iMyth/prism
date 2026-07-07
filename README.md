@@ -1,19 +1,19 @@
-# AI Gateway
+# Prism
 
-企业级 AI 透明代理网关，支持双协议输出（OpenAI 兼容 + Vercel AI SDK Data Stream）。
+Enterprise-grade AI transparent proxy gateway with dual-protocol output (OpenAI-compatible + Vercel AI SDK Data Stream Protocol).
 
-## 核心特性
+## Features
 
-- **双协议支持**：OpenAI 兼容接口 + Vercel AI SDK Data Stream（支持前端工具）
-- **工具系统**：
-  - Gateway Tools：服务端执行（MCP 注册 + OpenAPI 自动转换）
-  - Client Tools：前端执行（仅限 Data Stream 协议）
-- **安全防护**：DLP 拦截、PII 脱敏、速率限制、熔断器
-- **可观测性**：Langfuse/OpenTelemetry 集成
-- **访问控制**：API Key 作用域管理、工具默认激活配置
-- **审计日志**：完整的请求追踪和调用记录
+- **Dual Protocol Support** — OpenAI-compatible API + Vercel AI SDK Data Stream (with client-side tool execution)
+- **Tool System**
+  - **Gateway Tools**: Server-side execution (MCP registry + OpenAPI auto-conversion)
+  - **Client Tools**: Frontend-side execution (Data Stream protocol only)
+- **Security Guardrails** — DLP interception, PII masking, rate limiting, circuit breaker
+- **Observability** — Langfuse / OpenTelemetry integration
+- **Access Control** — Fine-grained API Key scope management with per-key default tool activation
+- **Audit Trail** — Full request tracing and invocation logging
 
-## 架构
+## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -31,7 +31,7 @@
 │           ▼                  ▼                  ▼          │
 │    ┌─────────────┐   ┌─────────────┐   ┌─────────────┐    │
 │    │  Chat Route │   │  MCP Route  │   │  Skills API │    │
-│    │  (双协议)    │   │  (JSON-RPC) │   │             │    │
+│    │ (dual proto)│   │ (JSON-RPC)  │   │             │    │
 │    └──────┬──────┘   └──────┬──────┘   └─────────────┘    │
 │           │                 │                              │
 │           ▼                 ▼                              │
@@ -45,11 +45,11 @@
          ▼              ▼              ▼              ▼
    ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐
    │ DashScope│  │ MongoDB  │  │  Redis   │  │ Langfuse │
-   │   API    │  │  (审计)   │  │ (限流)   │  │ (追踪)   │
+   │   API    │  │ (audit)  │  │(rate lmt)│  │ (traces) │
    └──────────┘  └──────────┘  └──────────┘  └──────────┘
 ```
 
-## 技术栈
+## Tech Stack
 
 **Backend**
 - Node.js + Fastify 5
@@ -62,78 +62,78 @@
 - Vue 3 + Naive UI
 - Vite
 
-**部署**
+**Deployment**
 - Docker Compose (MongoDB + Redis + Langfuse)
 
-## 快速开始
+## Quick Start
 
 ```bash
-# 1. 启动基础设施
+# 1. Start infrastructure
 docker compose up -d
 
-# 2. 配置环境变量
+# 2. Configure environment variables
 cp backend/.env.example backend/.env
-# 编辑 backend/.env: MODEL_API_KEY, MONGO_URI, REDIS_URL 等
+# Edit backend/.env: MODEL_API_KEY, MONGO_URI, REDIS_URL, etc.
 
-# 3. 启动后端
+# 3. Start backend
 cd backend
 npm install
 npm run dev
 
-# 4. 启动前端（另一个终端）
+# 4. Start frontend (in another terminal)
 cd frontend
 npm install
 npm run dev
 ```
 
-访问 http://localhost:5173 查看管理界面。
+Visit http://localhost:5173 for the admin dashboard.
 
-## 项目结构
+## Project Structure
 
 ```
 ├── backend/
 │   ├── src/
-│   │   ├── plugins/           # Fastify 插件
-│   │   │   ├── auth.js        # API Key 认证
+│   │   ├── plugins/           # Fastify plugins
+│   │   │   ├── auth.js        # API Key authentication
 │   │   │   ├── rate-limiter.js
 │   │   │   ├── circuit-breaker.js
-│   │   │   ├── mongo.js       # MongoDB 连接
+│   │   │   ├── mongo.js       # MongoDB connection
 │   │   │   └── redis.js
 │   │   ├── routes/
-│   │   │   ├── chat.ts        # Chat 路由（双协议分发）
+│   │   │   ├── chat.ts        # Chat route (dual-protocol dispatch)
 │   │   │   ├── chat/
 │   │   │   │   ├── handlers.ts    # OpenAI SSE / Data Stream / Non-stream
-│   │   │   │   ├── helpers.ts     # 工具转换、消息清洗
-│   │   │   │   └── sse-writers.ts # OpenAI SSE 格式化
-│   │   │   ├── mcp.js         # MCP JSON-RPC 端点
-│   │   │   ├── tools.ts       # OpenAPI 导入管理
+│   │   │   │   ├── helpers.ts     # Tool conversion, message sanitization
+│   │   │   │   └── sse-writers.ts # OpenAI SSE formatting
+│   │   │   ├── mcp.js         # MCP JSON-RPC endpoint
+│   │   │   ├── tools.ts       # OpenAPI import management
 │   │   │   ├── keys.js        # API Key CRUD
-│   │   │   └── skills.js      # Skill 管理
+│   │   │   └── skills.js      # Skill management
 │   │   ├── services/
 │   │   │   ├── tool-engine.ts     # OpenAPI → AI SDK Tools
-│   │   │   ├── api-registry.js    # MCP 注册表
+│   │   │   ├── api-registry.js    # MCP registry
 │   │   │   ├── audit-logger.js
 │   │   │   └── token-stats.js
 │   │   ├── middleware/
-│   │   │   ├── dlp-interceptor.ts # DLP 拦截器
-│   │   │   └── pii-masker.js      # PII 脱敏
+│   │   │   ├── dlp-interceptor.ts # DLP interceptor
+│   │   │   └── pii-masker.js      # PII masking
 │   │   ├── providers/
-│   │   │   ├── dashscope.ts       # DashScope 适配器
-│   │   │   └── key-pool.ts        # API Key 池
+│   │   │   ├── dashscope.ts       # DashScope adapter
+│   │   │   └── key-pool.ts        # API Key pool
 │   │   └── observability/
-│   │       └── langfuse.ts        # OpenTelemetry 配置
+│   │       └── langfuse.ts        # OpenTelemetry configuration
 │   └── package.json
 ├── frontend/
 │   └── src/
 │       ├── views/dashboard/
-│       │   ├── ApiKeysPage.vue    # API Key 管理（含详情预览、编辑）
-│       │   ├── ApisPage.vue       # API 注册
+│       │   ├── ApiKeysPage.vue    # API Key management
+│       │   ├── ApisPage.vue       # API registration
 │       │   └── ...
 │       └── api/index.js
 └── docker-compose.yml
 ```
 
-## API 端点
+## API Endpoints
 
 ### Chat Completions
 
@@ -141,14 +141,14 @@ npm run dev
 POST /v1/chat/completions
 ```
 
-**双协议支持**：
+**Dual Protocol Support**:
 
-| 协议 | 触发方式 | 支持的工具类型 |
-|------|---------|--------------|
-| OpenAI SSE | 默认 | Gateway Tools |
+| Protocol | Trigger | Supported Tool Types |
+|----------|---------|---------------------|
+| OpenAI SSE | Default | Gateway Tools |
 | AI SDK Data Stream | `?stream_protocol=data-stream` | Gateway + Client Tools |
 
-**请求示例（OpenAI 协议）**：
+**Example Request (OpenAI Protocol)**:
 
 ```bash
 curl http://localhost:5000/v1/chat/completions \
@@ -156,12 +156,12 @@ curl http://localhost:5000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "qwen-plus",
-    "messages": [{"role": "user", "content": "查询用户 123 的信息"}],
+    "messages": [{"role": "user", "content": "Look up user 123"}],
     "gateway_tools": ["*"]
   }'
 ```
 
-**请求示例（Data Stream 协议，支持前端工具）**：
+**Example Request (Data Stream Protocol, with client-side tools)**:
 
 ```typescript
 import { useChat } from '@ai-sdk/react';
@@ -174,7 +174,7 @@ const { messages, input, handleSubmit } = useChat({
   },
   tools: {
     showUserCard: {
-      description: '显示用户卡片',
+      description: 'Display user profile card',
       parameters: z.object({ userId: z.string() }),
       execute: async ({ userId }) => {
         return await fetchUser(userId);
@@ -184,12 +184,12 @@ const { messages, input, handleSubmit } = useChat({
 });
 ```
 
-### 工具管理
+### Tool Management
 
-#### Gateway Tools（服务端执行）
+#### Gateway Tools (Server-side Execution)
 
 ```bash
-# 注册 MCP 服务
+# Register an MCP service
 POST /api/admin/mcp/register
 {
   "name": "user-service",
@@ -197,61 +197,61 @@ POST /api/admin/mcp/register
   "scopes": ["read", "write"]
 }
 
-# 导入 OpenAPI 规范
+# Import an OpenAPI spec
 POST /api/admin/tools/import
 {
   "name": "legacy-api",
   "specUrl": "https://api.example.com/openapi.json"
 }
 
-# 列出所有 Gateway Tools
+# List all Gateway Tools
 GET /api/admin/tools
 ```
 
-#### Client Tools（前端执行）
+#### Client Tools (Frontend-side Execution)
 
-仅在 Data Stream 协议下可用，通过 `tools` 字段在 Chat 请求中定义。
+Only available under the Data Stream protocol. Define via the `tools` field in the Chat request body.
 
-### API Key 管理
+### API Key Management
 
 ```bash
-# 创建 API Key
+# Create an API Key
 POST /api/admin/keys
 {
   "name": "Production App",
   "scopes": {
-    "apis": ["user-service", "legacy-api"],  // 或 ["*"]
+    "apis": ["user-service", "legacy-api"],  // or ["*"]
     "llm_proxy": true,
     "admin": false
   },
-  "default_tools": ["user-service.getUser"],  // 默认激活的工具
+  "default_tools": ["user-service.getUser"],
   "expiresInDays": 30
 }
 
-# 编辑 API Key（仅 name 和 default_tools）
+# Update an API Key (name and default_tools only)
 PATCH /api/admin/keys/:id
 {
   "name": "Production App v2",
-  "default_tools": ["*"]  // 激活所有可访问的工具
+  "default_tools": ["*"]
 }
 
-# 列出 API Keys
+# List API Keys
 GET /api/admin/keys
 
-# 撤销 API Key
+# Revoke an API Key
 DELETE /api/admin/keys/:id
 ```
 
-**API Key 作用域**：
-- `scopes.apis`：可访问的 Gateway Tools（`["*"]` 表示全部）
-- `scopes.llm_proxy`：是否允许调用 Chat 接口
-- `scopes.admin`：是否拥有管理员权限
-- `default_tools`：Chat 请求时默认激活的工具列表
+**API Key Scopes**:
+- `scopes.apis` — Accessible Gateway Tools (`["*"]` for all)
+- `scopes.llm_proxy` — Whether the key can call Chat endpoints
+- `scopes.admin` — Whether the key has admin privileges
+- `default_tools` — Tools activated by default in Chat requests
 
 ### MCP JSON-RPC
 
 ```bash
-# 列出 MCP 工具
+# List MCP tools
 POST /api/mcp/rpc
 {
   "jsonrpc": "2.0",
@@ -259,7 +259,7 @@ POST /api/mcp/rpc
   "id": 1
 }
 
-# 调用 MCP 工具
+# Call an MCP tool
 POST /api/mcp/rpc
 {
   "jsonrpc": "2.0",
@@ -272,85 +272,85 @@ POST /api/mcp/rpc
 }
 ```
 
-### 其他接口
+### Other Endpoints
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/admin/audit` | 审计日志查询 |
-| GET | `/api/admin/stats` | 使用统计 |
-| GET | `/api/admin/health` | 健康检查 |
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/admin/audit` | Query audit logs |
+| GET | `/api/admin/stats` | Usage statistics |
+| GET | `/api/admin/health` | Health check |
 
-## 安全特性
+## Security
 
-### 认证与授权
+### Authentication & Authorization
 
-- **API Key 认证**：所有请求需携带 `Authorization: Bearer sk-xxx`
-- **作用域控制**：API Key 绑定可访问的 API 列表和权限
-- **速率限制**：基于 Redis 的请求频率控制
-- **熔断器**：上游服务故障时自动降级
+- **API Key Auth** — All requests require `Authorization: Bearer sk-xxx`
+- **Scope Control** — API Keys are bound to specific API access lists and permissions
+- **Rate Limiting** — Redis-backed request frequency control
+- **Circuit Breaker** — Automatic degradation when upstream services are unhealthy
 
-### 数据防护
+### Data Protection
 
-- **DLP 拦截**：检测并阻止敏感信息泄露（支持多级规则）
-- **PII 脱敏**：自动掩码个人身份信息
-- **请求体限制**：默认 1MB 大小限制
+- **DLP Interception** — Detect and block sensitive data leakage (multi-tier rules)
+- **PII Masking** — Automatic masking of personally identifiable information
+- **Request Size Limit** — 1MB default payload size limit
 
-### 审计与追踪
+### Audit & Tracing
 
-- **完整日志**：记录所有 Chat 请求、工具调用、API Key 操作
-- **OpenTelemetry**：分布式追踪和性能监控
-- **Langfuse 集成**：LLM 调用可视化分析
+- **Full Logging** — Record all Chat requests, tool invocations, API Key operations
+- **OpenTelemetry** — Distributed tracing and performance monitoring
+- **Langfuse Integration** — LLM call visualization and analysis
 
-## 配置
+## Configuration
 
-### 环境变量
+### Environment Variables
 
 ```bash
-# 模型 API
+# Model API
 MODEL_API_KEY=sk-xxx
 MODEL_NAME=qwen-plus
 MODEL_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 
-# 数据库
+# Database
 MONGO_URI=mongodb://admin:password@localhost:27017
-MONGO_DB=ai_gateway
+MONGO_DB=prism
 REDIS_URL=redis://localhost:6379
 
-# Langfuse（可选）
+# Langfuse (optional)
 ENABLE_LANGFUSE=true
 LANGFUSE_BASE_URL=http://localhost:3000
 LANGFUSE_PUBLIC_KEY=pk-xxx
 LANGFUSE_SECRET_KEY=sk-xxx
 
-# 管理界面
+# Admin Dashboard
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=change-me
 
-# 安全
+# Security
 API_KEY_SALT=your-random-salt
 JWT_SECRET=your-jwt-secret
 
-# DLP（可选）
+# DLP (optional)
 DLP_ENABLED=true
 DLP_TIER1_ENABLED=true
 DLP_TIER2_ENABLED=true
 ```
 
-### Docker Compose 配置
+### Docker Compose
 
-`docker-compose.yml` 包含三个服务：
+`docker-compose.yml` includes three services:
 
-- **MongoDB 7**：审计日志、API Key 存储
-- **Redis 7**：速率限制、会话缓存
-- **Langfuse**：LLM 可观测性平台
+- **MongoDB 7** — Audit logs, API Key storage
+- **Redis 7** — Rate limiting, session cache
+- **Langfuse** — LLM observability platform
 
-敏感配置通过环境变量注入，默认值仅用于开发环境。
+Sensitive config is injected via environment variables. Defaults are for development only.
 
-## 开发指南
+## Development
 
-### 添加新的 Gateway Tool
+### Adding a New Gateway Tool
 
-1. **MCP 服务**：
+1. **MCP Service**:
    ```bash
    POST /api/admin/mcp/register
    {
@@ -359,7 +359,7 @@ DLP_TIER2_ENABLED=true
    }
    ```
 
-2. **OpenAPI 规范**：
+2. **OpenAPI Spec**:
    ```bash
    POST /api/admin/tools/import
    {
@@ -368,33 +368,33 @@ DLP_TIER2_ENABLED=true
    }
    ```
 
-工具会自动转换为 AI SDK ToolSet，可在 Chat 请求中通过 `gateway_tools` 调用。
+Tools are automatically converted to AI SDK ToolSet and can be invoked via `gateway_tools` in Chat requests.
 
-### 自定义 DLP 规则
+### Custom DLP Rules
 
-编辑 `backend/src/middleware/dlp-interceptor.ts`，添加新的正则规则或调用外部 DLP 服务。
+Edit `backend/src/middleware/dlp-interceptor.ts` to add new regex patterns or integrate an external DLP service.
 
-### 扩展可观测性
+### Extending Observability
 
-Langfuse 已集成，访问 http://localhost:3000 查看：
-- LLM 调用追踪
-- Token 使用统计
-- 工具调用链路
-- 延迟和错误分析
+Langfuse is built-in. Visit http://localhost:3000 to view:
+- LLM call traces
+- Token usage statistics
+- Tool invocation chains
+- Latency and error analysis
 
-## 常见问题
+## FAQ
 
-**Q: 为什么 Chat 请求没有调用工具？**
-A: 检查 `gateway_tools` 字段是否正确配置，默认为空数组（不激活任何工具）。
+**Q: Why aren't tools being called in Chat requests?**
+A: Check that `gateway_tools` is configured correctly. It defaults to an empty array (no tools activated).
 
-**Q: 前端工具不生效？**
-A: 确保使用 Data Stream 协议（`?stream_protocol=data-stream`），OpenAI 协议不支持 Client Tools。
+**Q: Client-side tools aren't working?**
+A: Make sure you're using the Data Stream protocol (`?stream_protocol=data-stream`). The OpenAI protocol does not support Client Tools.
 
-**Q: API Key 编辑后权限没变？**
-A: 只能编辑 `name` 和 `default_tools`，修改 `scopes` 需要撤销并重新创建 Key。
+**Q: API Key permissions didn't change after editing?**
+A: Only `name` and `default_tools` can be edited. To change `scopes`, revoke the key and create a new one.
 
-**Q: Langfuse 没有数据？**
-A: 检查 `ENABLE_LANGFUSE=true` 和 Langfuse 服务是否正常运行（`docker compose ps`）。
+**Q: No data in Langfuse?**
+A: Verify `ENABLE_LANGFUSE=true` is set and the Langfuse service is running (`docker compose ps`).
 
 ## License
 

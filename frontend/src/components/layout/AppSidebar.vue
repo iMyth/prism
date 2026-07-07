@@ -16,7 +16,7 @@
       </div>
       <Transition name="fade-text">
         <div v-if="!isCollapsed" class="logo-text">
-          <span class="logo-title">AI Gateway</span>
+          <span class="logo-title">Prism</span>
           <span class="logo-subtitle">{{ $t('sidebar.adminConsole') }}</span>
         </div>
       </Transition>

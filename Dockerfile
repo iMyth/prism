@@ -1,7 +1,7 @@
 # ============================================================
 # Unified Dockerfile — builds frontend + backend into one image
 # Build context: project root (.)
-# Usage: docker build -t ai-gateway .
+# Usage: docker build -t prism .
 # ============================================================
 
 # ── Stage 1: Frontend build ──────────────────────────────────

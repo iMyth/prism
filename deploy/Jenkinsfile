@@ -7,7 +7,7 @@ pipeline {
 
     environment {
         REGISTRY   = credentials('docker-registry-url')
-        IMAGE_NAME = 'ai-gateway'
+        IMAGE_NAME = 'prism'
         IMAGE_TAG  = "${env.BUILD_NUMBER}-${env.GIT_COMMIT?.take(7) ?: 'latest'}"
         DEPLOY_DIR = "deploy/${params.DEPLOY_ENV}"
     }
@@ -57,10 +57,10 @@ pipeline {
                             scp -o StrictHostKeyChecking=no \
                                 ${DEPLOY_DIR}/.env \
                                 ${DEPLOY_DIR}/docker-compose.yml \
-                                deployer@${DEPLOY_HOST}:/opt/ai-gateway/
+                                deployer@${DEPLOY_HOST}:/opt/prism/
 
                             ssh -o StrictHostKeyChecking=no deployer@${DEPLOY_HOST} << EOF
-                                cd /opt/ai-gateway
+                                cd /opt/prism
                                 export REGISTRY=${REGISTRY}
                                 export IMAGE_TAG=${IMAGE_TAG}
                                 docker compose pull

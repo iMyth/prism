@@ -23,7 +23,7 @@ services:
       - redis_data:/data
 
   gateway:
-    image: ${REGISTRY:-registry.twyfordtile.com}/ai-gateway:${IMAGE_TAG:-sit-latest}
+    image: ${REGISTRY:-registry.twyfordtile.com}/prism:${IMAGE_TAG:-sit-latest}
     build:
       context: ../../
       dockerfile: Dockerfile

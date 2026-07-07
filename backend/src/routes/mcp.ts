@@ -31,7 +31,7 @@ export default async function mcpRoutes(fastify: FastifyInstance) {
    */
   function createMcpServer(userScopes: string[] = ['*'], userRoles: string[] = ['admin']) {
     const server = new McpServer({
-      name: 'ai-gateway',
+      name: 'prism',
       version: '1.0.0',
     });
 

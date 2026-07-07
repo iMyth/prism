@@ -1,8 +1,8 @@
 {
-  "name": "ai-gateway-backend",
+  "name": "prism-gateway",
   "version": "0.1.0",
   "private": true,
-  "description": "Enterprise AI Gateway — lightweight transparent proxy",
+  "description": "Prism — Enterprise AI Gateway with dual-protocol support",
   "type": "module",
   "main": "src/boot.js",
   "scripts": {
